@@ -1,0 +1,202 @@
+/* =========================================================
+   ATEMPO - Hoja de estilos compartida (Bootstrap 5 + Custom)
+   ========================================================= */
+
+:root {
+  --atempo-dark: #111827;
+  --atempo-dark-hover: #1f2937;
+  --atempo-bg-page: #f3f4f6;
+  --atempo-surface: #ffffff;
+  --atempo-surface-muted: #f8fafc;
+  --atempo-border: #d1d5db;
+  --atempo-border-soft: #e5e7eb;
+  --atempo-text: #111827;
+  --atempo-text-muted: #4b5563;
+}
+
+/* Fondo general y contenedor tipo app móvil (375px - 420px) */
+body {
+  background-color: var(--atempo-bg-page);
+  color: var(--atempo-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  padding: 1rem 0.5rem;
+}
+
+.app-shell {
+  max-width: 420px;
+  min-height: 820px;
+  margin: 0 auto;
+  background-color: var(--atempo-surface);
+  border: 1.5px solid var(--atempo-dark);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+}
+
+/* Barra superior */
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--atempo-border-soft);
+  background-color: var(--atempo-surface);
+}
+
+.app-brand {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--atempo-dark);
+  text-decoration: none;
+}
+
+/* Contenido principal */
+.app-main {
+  flex: 1;
+  padding: 1.1rem;
+}
+
+/* Tarjetas y bloques internos */
+.atempo-card {
+  background-color: var(--atempo-surface);
+  border: 1px solid var(--atempo-border);
+  border-radius: 12px;
+  padding: 0.95rem;
+  margin-bottom: 0.9rem;
+}
+
+.atempo-summary-box {
+  background-color: var(--atempo-surface-muted);
+  border: 1px solid var(--atempo-border-soft);
+  border-radius: 10px;
+  padding: 0.85rem;
+}
+
+/* Botones principales y secundarios */
+.btn-atempo-primary {
+  background-color: var(--atempo-dark);
+  border-color: var(--atempo-dark);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+}
+
+.btn-atempo-primary:hover,
+.btn-atempo-primary:focus {
+  background-color: var(--atempo-dark-hover);
+  border-color: var(--atempo-dark-hover);
+  color: #ffffff;
+}
+
+.btn-atempo-outline {
+  background-color: var(--atempo-surface);
+  border: 1px solid var(--atempo-border);
+  color: var(--atempo-dark);
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.btn-atempo-outline:hover {
+  background-color: var(--atempo-surface-muted);
+  color: var(--atempo-dark);
+}
+
+.btn-atempo-danger-outline {
+  background-color: var(--atempo-surface);
+  border: 1px solid #ef4444;
+  color: #b91c1c;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.btn-atempo-danger-outline:hover {
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+/* Etiquetas de estado (RNF03: texto + color con alto contraste) */
+.badge-estado {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.28rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+.badge-pendiente,
+.badge-por-verificar {
+  background-color: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.badge-preparacion,
+.badge-info {
+  background-color: #eff6ff;
+  border-color: #3b82f6;
+  color: #1e40af;
+}
+
+.badge-listo,
+.badge-entregado,
+.badge-verificado {
+  background-color: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.badge-cancelado {
+  background-color: #f3f4f6;
+  border-color: #9ca3af;
+  color: #374151;
+}
+
+/* Aviso de recordatorio de entrega (RF15) */
+.alerta-entrega {
+  background-color: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.88rem;
+  margin-bottom: 1rem;
+}
+
+/* Navegación inferior */
+.app-bottom-nav {
+  display: flex;
+  border-top: 1px solid var(--atempo-border);
+  background-color: var(--atempo-surface);
+  margin-top: auto;
+}
+
+.app-bottom-nav a {
+  flex: 1;
+  text-align: center;
+  padding: 0.7rem 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--atempo-text-muted);
+  text-decoration: none;
+  border-top: 3px solid transparent;
+}
+
+.app-bottom-nav a.active {
+  color: var(--atempo-dark);
+  font-weight: 700;
+  border-top-color: var(--atempo-dark);
+}
+
+/* Accesibilidad WCAG 2.2 - Foco visible para teclado (RNF04) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px;
+}
