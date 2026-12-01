@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalle del pedido | Atempo</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/datos-demo.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <span class="app-brand">Atempo</span>
+      <a class="btn btn-atempo-outline btn-sm" href="cliente-pedidos.html"
+         aria-label="Volver a Mis pedidos">
+        ← Volver
+      </a>
+    </header>
+
+    <main class="app-main" id="vista-detalle-cliente">
+      <p id="detalle-mensaje" class="small mb-2" role="status"></p>
+
+      <div id="detalle-contenido" hidden>
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+          <h1 class="h4 fw-bold text-break mb-0" id="detalle-titulo">Detalle del pedido</h1>
+          <span class="badge-estado" id="detalle-estado"></span>
+        </div>
+
+        <p class="small mb-1" id="detalle-negocio"></p>
+        <p class="small mb-3" id="detalle-fecha"></p>
+
+        <dl class="atempo-summary-box row g-2 mx-0 mb-3">
+          <dt class="col-7">Total del pedido</dt>
+          <dd class="col-5 text-end mb-0" id="detalle-total"></dd>
+
+          <dt class="col-7">Anticipo requerido</dt>
+          <dd class="col-5 text-end mb-0" id="detalle-anticipo"></dd>
+
+          <dt class="col-7">Abonos confirmados</dt>
+          <dd class="col-5 text-end mb-0" id="detalle-abonado"></dd>
+
+          <dt class="col-7" id="detalle-etiqueta-saldo">Saldo pendiente</dt>
+          <dd class="col-5 text-end fw-bold mb-0" id="detalle-saldo"></dd>
+        </dl>
+
+        <section class="atempo-card" aria-labelledby="titulo-transferencia">
+          <h2 class="h6 fw-bold" id="titulo-transferencia">Transferencia bancaria</h2>
+          <p class="small mb-0" id="detalle-condicion" hidden></p>
+
+          <div id="detalle-transferencia" hidden>
+            <div class="atempo-summary-box small text-break mb-3"
+                 id="detalle-cuenta-bancaria"></div>
+
+            <form id="form-comprobante" method="post" novalidate>
+              <label class="form-label fw-semibold" for="numero-comprobante">
+                Número del comprobante
+              </label>
+              <input class="form-control" type="text" id="numero-comprobante"
+                     name="numeroComprobante"
+                     aria-describedby="ayuda-comprobante error-numero-comprobante"
+                     required>
+              <div class="form-text" id="ayuda-comprobante">
+                Ingresa el número tal como aparece en tu comprobante.
+              </div>
+              <div class="invalid-feedback" id="error-numero-comprobante"></div>
+
+              <button class="btn btn-atempo-primary w-100 mt-3" type="submit">
+                Enviar comprobante
+              </button>
+            </form>
+          </div>
+
+          <p class="small mb-0" id="aviso-comprobante" role="status"></p>
+        </section>
+
+        <section class="atempo-card" aria-labelledby="titulo-comprobantes">
+          <h2 class="h6 fw-bold" id="titulo-comprobantes">Comprobantes reportados</h2>
+          <p class="small mb-0" id="detalle-sin-comprobantes">
+            Todavía no has reportado comprobantes para este pedido.
+          </p>
+          <ul class="list-group list-group-flush" id="detalle-comprobantes"></ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

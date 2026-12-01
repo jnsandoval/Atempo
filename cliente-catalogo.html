@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo | Atempo</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/datos-demo.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <span class="app-brand">Atempo</span>
+      <a class="btn btn-atempo-outline btn-sm" href="cliente-pedidos.html">
+        Mis pedidos
+      </a>
+    </header>
+
+    <main class="app-main">
+      <h1 class="h4 fw-bold mb-2">Catálogo</h1>
+      <p class="small mb-3">
+        Emprendimiento <strong id="catalogo-negocio"></strong>
+      </p>
+
+      <form id="form-catalogo" method="post">
+        <div id="catalogo-productos"></div>
+        <p id="catalogo-vacio" hidden>Este emprendimiento aún no tiene productos.</p>
+
+        <div class="atempo-summary-box d-flex justify-content-between gap-2 mb-3">
+          <label class="fw-semibold" for="catalogo-total">Total del pedido</label>
+          <output class="fw-bold" id="catalogo-total">USD 0,00</output>
+        </div>
+
+        <button class="btn btn-atempo-primary w-100" id="confirmar-pedido"
+                type="submit" disabled>
+          Confirmar pedido
+        </button>
+
+        <p class="small mt-2 mb-0" id="catalogo-aviso" role="status"></p>
+      </form>
+
+      <template id="plantilla-producto">
+        <article class="atempo-card d-flex align-items-start gap-3">
+          <img class="rounded object-fit-cover flex-shrink-0" width="72" height="72" alt="">
+
+          <div>
+            <h2 class="h6 fw-bold mb-1" data-nombre></h2>
+            <p class="small mb-2" data-precio></p>
+
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-atempo-outline btn-sm" type="button" data-restar>
+                −
+              </button>
+              <span class="fw-semibold" data-cantidad>0</span>
+              <button class="btn btn-atempo-outline btn-sm" type="button" data-sumar>
+                +
+              </button>
+            </div>
+          </div>
+        </article>
+      </template>
+    </main>
+
+    <nav class="app-bottom-nav" aria-label="Navegación del cliente">
+      <a class="active" href="cliente-catalogo.html" aria-current="page">Catálogo</a>
+      <a href="cliente-pedidos.html">Mis pedidos</a>
+      <a href="index.html" id="salir-catalogo">Salir</a>
+    </nav>
+  </div>
+</body>
+</html>
