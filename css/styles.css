@@ -200,3 +200,18 @@ select:focus-visible {
   outline: 3px solid #2563eb !important;
   outline-offset: 2px;
 }
+
+/* Ajustes de la pantalla de acceso */
+.app-shell--acceso {
+  min-height: min(820px, calc(100vh - 2rem));
+  min-height: min(820px, calc(100svh - 2rem));
+}
+
+.app-shell--acceso .form-control,
+.app-shell--acceso .btn-atempo-primary {
+  min-height: 44px;
+}
+
+.app-shell--acceso .aviso-acceso:not(:empty) {
+  margin-top: 0.75rem;
+}

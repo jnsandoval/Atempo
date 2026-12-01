@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedidos por entregar | Atempo</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/datos-demo.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <span class="app-brand">Atempo</span>
+      <a class="btn btn-atempo-outline btn-sm" id="salir-empleado" href="index.html">
+        Salir
+      </a>
+    </header>
+
+    <main class="app-main" id="vista-pedidos-empleado" hidden>
+      <h1 class="h4 fw-bold mb-2">Pedidos por entregar</h1>
+
+      <p class="small mb-2">
+        Emprendimiento <strong id="empleado-negocio"></strong>
+      </p>
+
+      <p class="badge-estado badge-info mb-3">Acceso de solo lectura</p>
+
+      <p class="small" id="empleado-mensaje" role="status" hidden></p>
+      <div id="empleado-lista"></div>
+
+      <template id="plantilla-pedido-empleado">
+        <article class="atempo-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <h2 class="h6 fw-bold mb-0 text-break" data-pedido-id></h2>
+            <span class="badge-estado" data-estado></span>
+          </div>
+
+          <p class="small mb-0" data-fecha></p>
+        </article>
+      </template>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,11 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión | Atempo</title>
+
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+        crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/datos-demo.js" defer></script>
+  <script src="js/app.js" defer></script>
 </head>
 <body>
-  
+  <div class="app-shell app-shell--acceso">
+    <header class="app-header">
+      <span class="app-brand">Atempo</span>
+    </header>
+
+    <main class="app-main d-flex flex-column justify-content-center">
+      <h1 class="h4 fw-bold mb-3">Iniciar sesión</h1>
+
+      <form id="form-acceso" method="post" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="correo">
+            Correo electrónico
+          </label>
+          <input class="form-control" type="email" id="correo" name="correo"
+                 autocomplete="username" aria-describedby="error-correo" required>
+          <div class="invalid-feedback" id="error-correo"></div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="contrasena">
+            Contraseña
+          </label>
+          <input class="form-control" type="password" id="contrasena" name="contrasena"
+                 autocomplete="current-password"
+                 aria-describedby="error-contrasena" required>
+          <div class="invalid-feedback" id="error-contrasena"></div>
+        </div>
+
+        <button class="btn btn-atempo-primary w-100" type="submit">
+          Iniciar sesión
+        </button>
+        <p id="aviso-acceso" class="aviso-acceso text-danger small mb-0"
+           role="alert"></p>
+      </form>
+
+      <p class="small text-center mt-3 mb-0">
+        ¿Aún no tienes cuenta?
+        <a class="link-dark fw-semibold" href="registro.html">Crear cuenta</a>
+      </p>
+    </main>
+  </div>
 </body>
 </html>
