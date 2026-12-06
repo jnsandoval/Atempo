@@ -215,9 +215,3 @@ select:focus-visible {
 .app-shell--acceso .aviso-acceso:not(:empty) {
   margin-top: 0.75rem;
 }
-
-.badge-no-verificado {
-  background-color: #fef2f2;
-  border-color: #ef4444;
-  color: #991b1b;
-}
