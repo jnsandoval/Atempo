@@ -36,6 +36,10 @@ body {
   box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
 }
 
+.app-shell[hidden] {
+  display: none;
+}
+
 /* Barra superior */
 .app-header {
   display: flex;

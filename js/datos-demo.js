@@ -22,7 +22,7 @@ const datosDemo = {
       id: "EMP-001",
       nombre: "Carlos Ruiz",
       correo: "empleado@atempo.test",
-      contrasena: contrasenaDemo,
+      contrasena: "AtempoDemo2026",
       rol: "empleado",
       emprendimientoId: "EM-001"
     }

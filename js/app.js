@@ -11,8 +11,18 @@ const estadosPedido = new Map([
   ["cancelado", ["Cancelado", "badge-cancelado"]]
 ]);
 
-const estadosActivos = new Set(["pendiente", "en_preparacion", "listo"]);
+const siguienteEstadoPedido = new Map([
+  ["pendiente", "en_preparacion"],
+  ["en_preparacion", "listo"],
+  ["listo", "entregado"]
+]);
+const estadosActivos = new Set(siguienteEstadoPedido.keys());
 const estadoPorConfirmar = ["Estado por confirmar", "badge-info"];
+const estadosComprobante = new Map([
+  ["pendiente_verificacion", ["Pendiente de verificación", "badge-por-verificar"]],
+  ["verificado", ["Verificado", "badge-verificado"]],
+  ["no_verificado", ["No verificado", "badge-cancelado"]]
+]);
 
 const monedaAtempo = new Intl.NumberFormat("es-EC", {
   style: "currency",
@@ -68,6 +78,16 @@ function leerRegistrosAtempo(prefijo) {
   return registros;
 }
 
+function leerPedido(id) {
+  const guardado = id && localStorage.getItem(prefijoPedidos + id);
+  const pedido = guardado ? JSON.parse(guardado) : null;
+  return pedido?.id === id ? pedido : null;
+}
+
+function claveComprobante(emprendimientoId, numero) {
+  return `${prefijoComprobantes}${emprendimientoId}.${numero}`;
+}
+
 function formatearMonto(centavos) {
   return monedaAtempo.format(centavos / 100);
 }
@@ -86,6 +106,83 @@ function importeConfirmado(comprobante) {
 
 function calcularSaldo(pedido, abonado) {
   return Math.max(0, pedido.totalCentavos - abonado);
+}
+
+function agruparAbonosPorPedido(pedidos, comprobantes) {
+  const abonos = new Map();
+  const negociosPorPedido = new Map(pedidos.map((pedido) => [pedido.id, pedido.emprendimientoId]));
+
+  for (const comprobante of comprobantes) {
+    const monto = importeConfirmado(comprobante);
+    if (monto > 0 && negociosPorPedido.get(comprobante.pedidoId) === comprobante.emprendimientoId) {
+      abonos.set(comprobante.pedidoId, (abonos.get(comprobante.pedidoId) ?? 0) + monto);
+    }
+  }
+
+  return abonos;
+}
+
+function comprobantesDelPedido(pedido, comprobantes) {
+  return comprobantes.filter((item) => item.pedidoId === pedido.id &&
+    item.emprendimientoId === pedido.emprendimientoId)
+    .sort((a, b) => (b.fechaReporte ?? "").localeCompare(a.fechaReporte ?? ""));
+}
+
+function validarCambioEstado(pedido, destino, abonado, recepcionConfirmada) {
+  if (!estadosActivos.has(pedido.estado)) {
+    return "El pedido está cerrado y no admite cambios de estado.";
+  }
+  if (destino === "cancelado") {
+    return "";
+  }
+  if (destino !== siguienteEstadoPedido.get(pedido.estado)) {
+    const [siguiente] = estadosPedido.get(siguienteEstadoPedido.get(pedido.estado));
+    return `Desde el estado actual, el siguiente paso es ${siguiente}.`;
+  }
+
+  if (destino === "en_preparacion") {
+    const anticipo = pedido.anticipoCentavos;
+    if (!Number.isSafeInteger(anticipo) || anticipo <= 0) {
+      return "Define un anticipo antes de iniciar la preparación.";
+    }
+    if (abonado < anticipo) {
+      return `Faltan ${formatearMonto(anticipo - abonado)} en abonos verificados para cubrir el anticipo.`;
+    }
+  }
+
+  if (destino === "entregado") {
+    const saldo = calcularSaldo(pedido, abonado);
+    if (!Number.isSafeInteger(saldo)) {
+      return "No se pudo determinar el saldo del pedido.";
+    }
+    if (saldo !== 0) {
+      return `La entrega requiere saldo cero. El saldo pendiente es ${formatearMonto(saldo)}.`;
+    }
+    if (!recepcionConfirmada) {
+      return "Confirma que el cliente recibió el pedido antes de registrar la entrega.";
+    }
+  }
+
+  return "";
+}
+
+function leerMontoPositivo(valor) {
+  if (!/^(?:\d+|\d*\.\d{1,2})$/.test(valor)) {
+    return null;
+  }
+
+  const [dolares, decimales = ""] = valor.split(".");
+  const centavos = Number(dolares + decimales.padEnd(2, "0"));
+  return Number.isSafeInteger(centavos) && centavos > 0 ? centavos : null;
+}
+
+function fechaEntregaValida(valor) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor.startsWith("0000-")) {
+    return false;
+  }
+
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
 }
 
 function mostrarError(campo, mensaje) {
@@ -483,15 +580,7 @@ function mostrarPedidosCliente(vista) {
   diaSiguiente.setUTCDate(diaSiguiente.getUTCDate() + 1);
   const manana = diaSiguiente.toISOString().slice(0, 10);
 
-  const abonosPorPedido = new Map();
-
-  for (const comprobante of comprobantes) {
-    const monto = importeConfirmado(comprobante);
-    if (monto > 0) {
-      const acumulado = abonosPorPedido.get(comprobante.pedidoId) ?? 0;
-      abonosPorPedido.set(comprobante.pedidoId, acumulado + monto);
-    }
-  }
+  const abonosPorPedido = agruparAbonosPorPedido(pedidos, comprobantes);
 
   for (const pedido of pedidos) {
     const tarjeta = plantilla.content.cloneNode(true);
@@ -547,12 +636,6 @@ function iniciarDetalleCliente(vista) {
   const aviso = vista.querySelector("#aviso-comprobante");
   const listaComprobantes = vista.querySelector("#detalle-comprobantes");
 
-  const estadosComprobante = {
-    pendiente_verificacion: "Pendiente de verificación",
-    verificado: "Verificado",
-    no_verificado: "No verificado"
-  };
-
   function condicionDePago(pedido, cuenta, saldo) {
     if (!estadosActivos.has(pedido.estado)) {
       return "Este pedido está cerrado.";
@@ -580,10 +663,9 @@ function iniciarDetalleCliente(vista) {
     }
 
     try {
-      const guardado = idPedido && localStorage.getItem(prefijoPedidos + idPedido);
-      const pedido = guardado ? JSON.parse(guardado) : null;
+      const pedido = leerPedido(idPedido);
 
-      if (!pedido || pedido.id !== idPedido || pedido.clienteId !== sesion.usuarioId) {
+      if (!pedido || pedido.clienteId !== sesion.usuarioId) {
         contenido.hidden = true;
         mensaje.textContent = "No se encontró este pedido en tu cuenta.";
         return null;
@@ -592,9 +674,7 @@ function iniciarDetalleCliente(vista) {
       const negocio = leerEmprendimiento(pedido.emprendimientoId);
       const cuenta = negocio?.datosBancarios;
 
-      const comprobantes = leerRegistrosAtempo(prefijoComprobantes)
-        .filter((item) => item.pedidoId === pedido.id)
-        .sort((a, b) => (b.fechaReporte ?? "").localeCompare(a.fechaReporte ?? ""));
+      const comprobantes = comprobantesDelPedido(pedido, leerRegistrosAtempo(prefijoComprobantes));
 
       const abonado = comprobantes.reduce(
         (suma, item) => suma + importeConfirmado(item), 0
@@ -653,7 +733,7 @@ function iniciarDetalleCliente(vista) {
       const item = document.createElement("li");
       item.className = "list-group-item px-0 small text-break";
 
-      const etiqueta = estadosComprobante[comprobante.estado] ?? "Estado por confirmar";
+      const [etiqueta] = estadosComprobante.get(comprobante.estado) ?? estadoPorConfirmar;
       const importe = importeConfirmado(comprobante);
       const monto = importe > 0 ? ` · ${formatearMonto(importe)}` : "";
 
@@ -686,7 +766,7 @@ function iniciarDetalleCliente(vista) {
     }
 
     const { pedido } = detalle;
-    const clave = `${prefijoComprobantes}${pedido.emprendimientoId}.${numero}`;
+    const clave = claveComprobante(pedido.emprendimientoId, numero);
 
     try {
       if (localStorage.getItem(clave) !== null) {
@@ -786,6 +866,407 @@ function mostrarPedidosEmpleado(vista) {
   }
 }
 
+function mostrarResumenPropietario(vista, pedidos, abonos) {
+  const conteos = new Map(Array.from(estadosPedido.keys(), (estado) => [estado, 0]));
+  let abonosConfirmados = 0;
+  let saldoPorCobrar = 0;
+
+  for (const pedido of pedidos) {
+    const estado = estadosPedido.has(pedido.estado) ? pedido.estado : null;
+    conteos.set(estado, (conteos.get(estado) ?? 0) + 1);
+
+    if (estadosActivos.has(estado)) {
+      const abonado = abonos.get(pedido.id) ?? 0;
+      abonosConfirmados += abonado;
+      saldoPorCobrar += calcularSaldo(pedido, abonado);
+    }
+  }
+
+  vista.querySelector("#resumen-abonos").textContent = formatearMonto(abonosConfirmados);
+  vista.querySelector("#resumen-saldo").textContent = formatearMonto(saldoPorCobrar);
+
+  const lista = vista.querySelector("#resumen-estados");
+  const plantilla = vista.querySelector("#plantilla-resumen-estado");
+  lista.replaceChildren();
+
+  for (const [estado, cantidad] of conteos) {
+    const fila = plantilla.content.cloneNode(true);
+    const [etiqueta, clase] = estadosPedido.get(estado) ?? estadoPorConfirmar;
+    const contador = fila.querySelector("[data-cantidad]");
+    fila.querySelector("[data-estado]").textContent = etiqueta;
+    contador.textContent = cantidad === 1 ? "1 pedido" : `${cantidad} pedidos`;
+    contador.classList.add(clase);
+    lista.append(fila);
+  }
+}
+
+function mostrarPedidosPropietario(vista, pedidos, abonos) {
+  if (pedidos.length === 0) {
+    return "Tu emprendimiento todavía no tiene pedidos.";
+  }
+
+  const lista = vista.querySelector("#propietario-pedidos");
+  const plantilla = vista.querySelector("#plantilla-pedido-propietario");
+  lista.replaceChildren();
+  pedidos.sort((a, b) => (b.fechaRegistro ?? "").localeCompare(a.fechaRegistro ?? ""));
+
+  for (const pedido of pedidos) {
+    const tarjeta = plantilla.content.cloneNode(true);
+    const [etiqueta, clase] = estadosPedido.get(pedido.estado) ?? estadoPorConfirmar;
+    const estado = tarjeta.querySelector("[data-estado]");
+    estado.textContent = etiqueta;
+    estado.classList.add(clase);
+
+    tarjeta.querySelector("[data-pedido-id]").textContent = `Pedido #${pedido.id}`;
+    tarjeta.querySelector("[data-fecha]").textContent = formatearFechaEntrega(pedido.fechaEntrega);
+    tarjeta.querySelector("[data-total]").textContent = formatearMonto(pedido.totalCentavos);
+    tarjeta.querySelector("[data-saldo]").textContent = formatearMonto(
+      calcularSaldo(pedido, abonos.get(pedido.id) ?? 0)
+    );
+
+    const detalle = tarjeta.querySelector("[data-detalle]");
+    detalle.href = `admin-gestionar.html?id=${encodeURIComponent(pedido.id)}`;
+    detalle.setAttribute("aria-label", `Ver detalle del pedido ${pedido.id}`);
+    lista.append(tarjeta);
+  }
+}
+
+function mostrarComprobantesPropietario(vista, comprobantes) {
+  const lista = vista.querySelector("#propietario-comprobantes");
+  const plantilla = vista.querySelector("#plantilla-comprobante-propietario");
+  const aviso = vista.querySelector("#propietario-aviso-comprobante");
+  lista.replaceChildren();
+  vista.querySelector("#propietario-sin-comprobantes").hidden = comprobantes.length > 0;
+
+  for (const [indice, comprobante] of comprobantes.entries()) {
+    const fila = plantilla.content.cloneNode(true);
+    const [etiqueta, clase] = estadosComprobante.get(comprobante.estado) ?? estadoPorConfirmar;
+    fila.querySelector("[data-numero]").textContent = `Comprobante #${comprobante.numeroComprobante}`;
+    const estado = fila.querySelector("[data-estado]");
+    estado.textContent = etiqueta;
+    estado.classList.add(clase);
+
+    const monto = importeConfirmado(comprobante);
+    const importe = fila.querySelector("[data-importe]");
+    importe.hidden = monto === 0;
+    importe.textContent = monto > 0 ? `Importe confirmado: ${formatearMonto(monto)}` : "";
+
+    if (comprobante.estado === "pendiente_verificacion") {
+      const formulario = fila.querySelector("form");
+      formulario.dataset.numeroComprobante = comprobante.numeroComprobante;
+      formulario.hidden = false;
+
+      const campoMonto = formulario.querySelector("[data-monto]");
+      const error = formulario.querySelector("[data-error]");
+      campoMonto.id = `monto-verificado-${indice}`;
+      error.id = `error-${campoMonto.id}`;
+      campoMonto.setAttribute("aria-describedby", error.id);
+      formulario.querySelector("[data-etiqueta]").htmlFor = campoMonto.id;
+      limpiarErroresAlEscribir([campoMonto], aviso);
+    }
+
+    lista.append(fila);
+  }
+}
+
+function mostrarAccionesEstadoPropietario(vista, pedido) {
+  const destino = siguienteEstadoPedido.get(pedido.estado);
+  const formulario = vista.querySelector("#propietario-form-estado");
+  const avanzar = vista.querySelector("#propietario-avanzar-estado");
+  const aviso = vista.querySelector("#propietario-aviso-estado");
+  formulario.hidden = !destino;
+  vista.querySelector("#propietario-confirmar-recepcion").hidden = destino !== "entregado";
+  vista.querySelector("#recepcion-confirmada").checked = pedido.recepcionConfirmada === true;
+
+  if (destino) {
+    const [etiqueta] = estadosPedido.get(destino);
+    avanzar.value = destino;
+    avanzar.textContent = destino === "entregado" ? "Marcar como Entregado" : `Pasar a ${etiqueta}`;
+  }
+  aviso.textContent = destino ? "" : "El pedido está cerrado y no admite cambios de estado.";
+
+  const historial = pedido.historialEstados ?? [];
+  const lista = vista.querySelector("#propietario-historial-estados");
+  lista.replaceChildren();
+  vista.querySelector("#propietario-sin-historial").hidden = historial.length > 0;
+
+  for (const cambio of historial) {
+    const [anterior] = estadosPedido.get(cambio.estadoAnterior) ?? estadoPorConfirmar;
+    const [actual] = estadosPedido.get(cambio.estado) ?? estadoPorConfirmar;
+    const fecha = new Date(cambio.fecha).toLocaleString("es-EC", { timeZone: "America/Guayaquil" });
+    const motivo = cambio.motivo === "solicitud_cliente" ? " · Solicitud del cliente" : "";
+    const item = document.createElement("li");
+    item.textContent = `${anterior} → ${actual} · ${fecha}${motivo}`;
+    lista.append(item);
+  }
+}
+
+function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
+  const id = new URLSearchParams(window.location.search).get("id");
+  const pedido = id && pedidos.find((registro) => registro.id === id);
+  if (!pedido) {
+    return "No se encontró este pedido en tu emprendimiento.";
+  }
+
+  const abonado = abonos.get(pedido.id) ?? 0;
+  const cliente = datosDemo.cuentas.find((cuenta) => cuenta.id === pedido.clienteId) ??
+    leerRegistrosAtempo(prefijoCuentas).find((cuenta) => cuenta.id === pedido.clienteId);
+  const [etiqueta, clase] = estadosPedido.get(pedido.estado) ?? estadoPorConfirmar;
+  const estado = vista.querySelector("#propietario-pedido-estado");
+  estado.className = `badge-estado ${clase}`;
+  estado.textContent = etiqueta;
+
+  vista.querySelector("#propietario-pedido-id").textContent = `Pedido #${pedido.id}`;
+  vista.querySelector("#propietario-pedido-cliente").textContent =
+    cliente?.nombre ?? pedido.clienteId ?? "Por confirmar";
+  vista.querySelector("#propietario-pedido-fecha").textContent =
+    formatearFechaEntrega(pedido.fechaEntrega);
+  vista.querySelector("#propietario-pedido-anticipo").textContent = pedido.anticipoCentavos == null
+    ? "Por definir"
+    : formatearMonto(pedido.anticipoCentavos);
+  vista.querySelector("#propietario-pedido-recepcion").textContent = pedido.recepcionConfirmada
+    ? "Confirmada"
+    : "Por confirmar";
+  vista.querySelector("#propietario-pedido-total").textContent = formatearMonto(pedido.totalCentavos);
+  vista.querySelector("#propietario-pedido-abonos").textContent = formatearMonto(abonado);
+  vista.querySelector("#propietario-pedido-saldo").textContent =
+    formatearMonto(calcularSaldo(pedido, abonado));
+  vista.querySelector("#fecha-entrega").value = pedido.fechaEntrega ?? "";
+  const campoAnticipo = vista.querySelector("#monto-anticipo");
+  campoAnticipo.value = pedido.anticipoCentavos == null ? "" : (pedido.anticipoCentavos / 100).toFixed(2);
+  campoAnticipo.max = (pedido.totalCentavos / 100).toFixed(2);
+
+  const lista = vista.querySelector("#propietario-pedido-productos");
+  lista.replaceChildren();
+
+  for (const producto of pedido.productos ?? []) {
+    const item = document.createElement("li");
+    item.className = "list-group-item px-0 small text-break";
+    item.textContent = `${producto.cantidad} × ${producto.nombre} · ${formatearMonto(producto.precioUnitarioCentavos)} por unidad`;
+    lista.append(item);
+  }
+
+  vista.querySelector("#propietario-pedido-sin-productos").hidden = lista.childElementCount > 0;
+  mostrarComprobantesPropietario(vista, comprobantesDelPedido(pedido, comprobantes));
+  mostrarAccionesEstadoPropietario(vista, pedido);
+}
+
+function configurarDetallePropietario(vista, cargarVista) {
+  const idPedido = new URLSearchParams(window.location.search).get("id");
+  const formularioEntrega = vista.querySelector("#propietario-form-entrega");
+  const fecha = vista.querySelector("#fecha-entrega");
+  const anticipo = vista.querySelector("#monto-anticipo");
+  const avisoEntrega = vista.querySelector("#propietario-aviso-entrega");
+  const avisoComprobante = vista.querySelector("#propietario-aviso-comprobante");
+  const avisoEstado = vista.querySelector("#propietario-aviso-estado");
+
+  function leerPedidoDeLaSesion() {
+    const sesion = leerSesion();
+    if (sesion?.rol !== "propietario" || !sesion.usuarioId || !sesion.emprendimientoId) {
+      return null;
+    }
+    const pedido = leerPedido(idPedido);
+    return pedido?.emprendimientoId === sesion.emprendimientoId ? pedido : null;
+  }
+
+  limpiarErroresAlEscribir([fecha, anticipo], avisoEntrega);
+
+  vista.querySelector("#propietario-form-estado").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const destino = evento.submitter?.value;
+    const recepcionConfirmada = vista.querySelector("#recepcion-confirmada").checked;
+    let aviso;
+
+    try {
+      const pedido = leerPedidoDeLaSesion();
+      if (!pedido) {
+        cargarVista();
+        return;
+      }
+
+      const comprobantes = leerRegistrosAtempo(prefijoComprobantes);
+      const abonado = agruparAbonosPorPedido([pedido], comprobantes).get(pedido.id) ?? 0;
+      aviso = validarCambioEstado(pedido, destino, abonado, recepcionConfirmada);
+
+      if (!aviso) {
+        const cambio = {
+          estadoAnterior: pedido.estado,
+          estado: destino,
+          fecha: new Date().toISOString(),
+          usuarioId: leerSesion().usuarioId
+        };
+        if (destino === "cancelado") {
+          cambio.motivo = "solicitud_cliente";
+        }
+
+        localStorage.setItem(prefijoPedidos + pedido.id, JSON.stringify({
+          ...pedido,
+          estado: destino,
+          recepcionConfirmada: destino === "entregado" ? true : pedido.recepcionConfirmada,
+          historialEstados: [...(pedido.historialEstados ?? []), cambio]
+        }));
+        cargarVista();
+        const [etiqueta] = estadosPedido.get(destino);
+        aviso = `El pedido quedó en estado ${etiqueta}.`;
+      }
+    } catch {
+      aviso = "No se pudo guardar el cambio de estado del pedido.";
+    }
+
+    avisoEstado.textContent = aviso;
+    avisoEstado.focus();
+  });
+
+  formularioEntrega.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    avisoEntrega.textContent = "";
+
+    try {
+      const pedido = leerPedidoDeLaSesion();
+      if (!pedido) {
+        cargarVista();
+        return;
+      }
+
+      const fechaEntrega = fecha.value;
+      const anticipoCentavos = leerMontoPositivo(anticipo.value);
+      const errorAnticipo = anticipoCentavos === null || anticipoCentavos > pedido.totalCentavos
+        ? "Ingresa un anticipo positivo de hasta el total del pedido, con un máximo de dos decimales."
+        : "";
+
+      if (mostrarErrores([
+        [fecha, fechaEntregaValida(fechaEntrega) ? "" : "Ingresa una fecha de entrega válida."],
+        [anticipo, errorAnticipo]
+      ])) {
+        return;
+      }
+
+      localStorage.setItem(prefijoPedidos + pedido.id, JSON.stringify({
+        ...pedido, fechaEntrega, anticipoCentavos
+      }));
+      cargarVista();
+      avisoEntrega.textContent = "Fecha de entrega y anticipo guardados.";
+    } catch {
+      avisoEntrega.textContent = "No se pudieron guardar la fecha de entrega y el anticipo.";
+    }
+  });
+
+  vista.querySelector("#propietario-comprobantes").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    avisoComprobante.textContent = "";
+    const formulario = evento.target;
+    const numero = formulario.dataset.numeroComprobante;
+    const verificar = evento.submitter?.value !== "no_verificado";
+    const campoMonto = formulario.querySelector("[data-monto]");
+    const monto = verificar ? leerMontoPositivo(campoMonto.value) : null;
+
+    if (verificar && mostrarErrores([
+      [campoMonto, monto === null ? "Ingresa un importe positivo con un máximo de dos decimales." : ""]
+    ])) {
+      return;
+    }
+
+    try {
+      const pedido = leerPedidoDeLaSesion();
+      if (!pedido) {
+        cargarVista();
+        return;
+      }
+
+      const clave = claveComprobante(pedido.emprendimientoId, numero);
+      const comprobante = JSON.parse(localStorage.getItem(clave));
+      if (comprobante?.pedidoId !== pedido.id ||
+          comprobante.emprendimientoId !== pedido.emprendimientoId ||
+          comprobante.numeroComprobante !== numero) {
+        cargarVista();
+        avisoComprobante.textContent = "No se encontró este comprobante en el pedido.";
+      } else if (comprobante.estado !== "pendiente_verificacion") {
+        cargarVista();
+        avisoComprobante.textContent = "Este comprobante ya fue revisado.";
+      } else {
+        localStorage.setItem(clave, JSON.stringify({
+          ...comprobante,
+          estado: verificar ? "verificado" : "no_verificado",
+          montoConfirmadoCentavos: monto
+        }));
+        cargarVista();
+        avisoComprobante.textContent = verificar ? "Abono confirmado." : "Comprobante marcado como no verificado.";
+      }
+      avisoComprobante.focus();
+    } catch {
+      avisoComprobante.textContent = "No se pudo guardar la revisión del comprobante.";
+    }
+  });
+}
+
+function iniciarPropietario(vista) {
+  const contenido = vista.querySelector("#propietario-contenido");
+  const mensaje = vista.querySelector("#propietario-mensaje");
+  const nombreNegocio = vista.querySelector("#propietario-negocio");
+  const mostrar = {
+    resumen: mostrarResumenPropietario,
+    pedidos: mostrarPedidosPropietario,
+    detalle: mostrarDetallePropietario
+  }[vista.dataset.vista];
+  configurarSalida("salir-propietario");
+
+  function mostrarAviso(texto) {
+    mensaje.hidden = false;
+    mensaje.textContent = texto;
+  }
+
+  window.addEventListener("pagehide", () => {
+    vista.hidden = true;
+  });
+
+  function cargarVista() {
+    const sesion = leerSesion();
+    if (sesion?.rol !== "propietario" || !sesion.usuarioId) {
+      vista.hidden = true;
+      window.location.replace("index.html");
+      return;
+    }
+
+    contenido.hidden = true;
+    mensaje.hidden = true;
+    nombreNegocio.textContent = "";
+    vista.hidden = false;
+
+    const { emprendimientoId } = sesion;
+    if (!emprendimientoId) {
+      mostrarAviso("Tu cuenta todavía no está vinculada a un emprendimiento.");
+      return;
+    }
+
+    try {
+      const negocio = leerEmprendimiento(emprendimientoId);
+      nombreNegocio.textContent = negocio?.nombre ?? emprendimientoId;
+
+      if (mostrar) {
+        const pedidos = leerRegistrosAtempo(prefijoPedidos)
+          .filter((pedido) => pedido.emprendimientoId === emprendimientoId);
+        const comprobantes = leerRegistrosAtempo(prefijoComprobantes)
+          .filter((comprobante) => comprobante.emprendimientoId === emprendimientoId);
+        const abonos = agruparAbonosPorPedido(pedidos, comprobantes);
+        const aviso = mostrar(vista, pedidos, abonos, comprobantes);
+        if (aviso) {
+          mostrarAviso(aviso);
+          return;
+        }
+      }
+
+      contenido.hidden = false;
+    } catch {
+      mostrarAviso("No se pudieron cargar los datos del emprendimiento.");
+    }
+  }
+
+  if (mostrar === mostrarDetallePropietario) {
+    configurarDetallePropietario(vista, cargarVista);
+  }
+  window.addEventListener("pageshow", cargarVista);
+}
+
 const pantallasAtempo = [
   ["form-acceso", iniciarAcceso],
   ["form-registro", iniciarRegistro],
@@ -798,7 +1279,8 @@ const pantallasAtempo = [
   ["vista-pedidos-empleado", (vista) => {
     configurarSalida("salir-empleado");
     window.addEventListener("pageshow", () => mostrarPedidosEmpleado(vista));
-  }]
+  }],
+  ["vista-propietario", iniciarPropietario]
 ];
 
 for (const [id, iniciar] of pantallasAtempo) {
