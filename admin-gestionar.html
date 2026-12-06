@@ -3,90 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Atempo - Gestionar Pedido #AT-001</title>
+  <title>Atempo - Detalle del pedido</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/datos-demo.js" defer></script>
+  <script src="js/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="vista-propietario" data-vista="detalle" hidden>
     <header class="app-header">
-      <a href="admin-resumen.html" class="app-brand">Atempo</a>
-      <a href="admin-pedidos.html" class="btn btn-sm btn-atempo-outline">&larr; Pedidos</a>
+      <div>
+        <a href="admin-resumen.html" class="app-brand">Atempo</a>
+        <p class="small text-muted text-break mb-0" id="propietario-negocio"></p>
+      </div>
+      <a href="index.html" class="btn btn-sm btn-atempo-outline" id="salir-propietario">Salir</a>
     </header>
 
     <main class="app-main">
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <h1 class="h4 fw-bold mb-0">Pedido #AT-001</h1>
-        <span class="badge-estado badge-pendiente">Pendiente</span>
+      <a href="admin-pedidos.html" class="btn btn-sm btn-atempo-outline mb-3">&larr; Pedidos</a>
+      <h1 class="h4 fw-bold mb-3">Detalle del pedido</h1>
+      <p id="propietario-mensaje" class="small" role="status" hidden></p>
+
+      <div id="propietario-contenido" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+          <h2 class="h6 fw-bold text-break mb-0" id="propietario-pedido-id"></h2>
+          <span class="badge-estado" id="propietario-pedido-estado"></span>
+        </div>
+        <p class="small text-break mb-3">Cliente: <strong id="propietario-pedido-cliente"></strong></p>
+
+        <dl class="atempo-summary-box row g-2 mx-0 mb-3">
+          <dt class="col-7">Total del pedido</dt>
+          <dd class="col-5 text-end mb-0" id="propietario-pedido-total"></dd>
+          <dt class="col-7">Anticipo requerido</dt>
+          <dd class="col-5 text-end mb-0" id="propietario-pedido-anticipo"></dd>
+          <dt class="col-7">Abonos confirmados</dt>
+          <dd class="col-5 text-end mb-0" id="propietario-pedido-abonos"></dd>
+          <dt class="col-7">Saldo</dt>
+          <dd class="col-5 text-end fw-bold mb-0" id="propietario-pedido-saldo"></dd>
+          <dt class="col-7">Entrega prevista</dt>
+          <dd class="col-5 text-end mb-0" id="propietario-pedido-fecha"></dd>
+          <dt class="col-7">Recepción</dt>
+          <dd class="col-5 text-end mb-0" id="propietario-pedido-recepcion"></dd>
+        </dl>
+
+        <section class="atempo-card" aria-labelledby="titulo-estado-pedido">
+          <h2 id="titulo-estado-pedido" class="h6 fw-bold mb-3">Estado del pedido</h2>
+          <form id="propietario-form-estado" method="post" hidden>
+            <div id="propietario-confirmar-recepcion" class="form-check mb-3" hidden>
+              <input id="recepcion-confirmada" class="form-check-input" type="checkbox">
+              <label for="recepcion-confirmada" class="form-check-label small">
+                El cliente confirmó la recepción del pedido
+              </label>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="submit" id="propietario-avanzar-estado" class="btn btn-sm btn-atempo-primary"></button>
+              <button type="submit" value="cancelado" class="btn btn-sm btn-atempo-danger-outline">
+                Registrar cancelación solicitada por el cliente
+              </button>
+            </div>
+          </form>
+          <p id="propietario-aviso-estado" class="small mb-0 mt-2" role="status" tabindex="-1"></p>
+          <h3 class="h6 fw-bold mt-3 mb-2">Historial de estados</h3>
+          <p id="propietario-sin-historial" class="small mb-0">Todavía no hay cambios de estado registrados.</p>
+          <ol id="propietario-historial-estados" class="small mb-0"></ol>
+        </section>
+
+        <form id="propietario-form-entrega" class="atempo-card" method="post" novalidate>
+          <h2 class="h6 fw-bold mb-3">Fecha de entrega y anticipo</h2>
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label for="fecha-entrega" class="form-label small fw-semibold">Fecha de entrega</label>
+              <input id="fecha-entrega" class="form-control form-control-sm" type="date"
+                     aria-describedby="error-fecha-entrega" required>
+              <div id="error-fecha-entrega" class="invalid-feedback"></div>
+            </div>
+            <div class="col-sm-6">
+              <label for="monto-anticipo" class="form-label small fw-semibold">Anticipo (USD)</label>
+              <input id="monto-anticipo" class="form-control form-control-sm" type="number"
+                     min="0.01" step="0.01" aria-describedby="error-monto-anticipo" required>
+              <div id="error-monto-anticipo" class="invalid-feedback"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-sm btn-atempo-outline w-100">Guardar fecha y anticipo</button>
+          <p id="propietario-aviso-entrega" class="small mb-0" role="status"></p>
+        </form>
+
+        <section class="atempo-card" aria-labelledby="titulo-comprobantes">
+          <h2 class="h6 fw-bold" id="titulo-comprobantes">Comprobantes reportados</h2>
+          <p id="propietario-aviso-comprobante" class="small mb-0" role="status" tabindex="-1"></p>
+          <p id="propietario-sin-comprobantes" class="small mb-0" hidden>
+            Este pedido todavía no tiene comprobantes reportados.
+          </p>
+          <ul id="propietario-comprobantes" class="list-group list-group-flush"></ul>
+        </section>
+
+        <template id="plantilla-comprobante-propietario">
+          <li class="list-group-item px-0">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+              <h3 class="h6 small fw-bold text-break mb-0" data-numero></h3>
+              <span class="badge-estado" data-estado></span>
+            </div>
+            <p class="small mb-0" data-importe hidden></p>
+            <form class="mt-2" method="post" novalidate hidden>
+              <label class="form-label small fw-semibold" data-etiqueta>Monto verificado en banco (USD)</label>
+              <input class="form-control form-control-sm" type="number" min="0.01" step="0.01"
+                     data-monto required>
+              <div class="invalid-feedback" data-error></div>
+              <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="submit" value="verificado" class="btn btn-sm btn-atempo-primary">Confirmar abono</button>
+                <button type="submit" value="no_verificado" class="btn btn-sm btn-atempo-outline">Marcar como no verificado</button>
+              </div>
+            </form>
+          </li>
+        </template>
+
+        <section class="atempo-card" aria-labelledby="titulo-productos">
+          <h2 class="h6 fw-bold" id="titulo-productos">Productos del pedido</h2>
+          <p class="small mb-0" id="propietario-pedido-sin-productos" hidden>
+            Este pedido no tiene productos registrados.
+          </p>
+          <ul class="list-group list-group-flush" id="propietario-pedido-productos"></ul>
+        </section>
       </div>
-      <p class="small text-muted mb-3">
-        Cliente: Juan Pérez · Total: USD 40,00 · Saldo pendiente: <strong>USD 40,00</strong>
-      </p>
-
-      <!-- Formulario 1: Fecha y anticipo (RF09) -->
-      <form class="atempo-card" action="#" method="post">
-        <div class="row g-2 mb-3">
-          <div class="col-6">
-            <label for="fecha-entrega" class="form-label small fw-semibold">Fecha entrega</label>
-            <input type="date" id="fecha-entrega" class="form-control form-control-sm" value="2026-05-20" required>
-          </div>
-          <div class="col-6">
-            <label for="monto-anticipo" class="form-label small fw-semibold">Anticipo (USD)</label>
-            <input type="number" id="monto-anticipo" class="form-control form-control-sm" step="0.01" min="0.01" max="40.00" value="15.00" required>
-          </div>
-        </div>
-        <button type="submit" class="btn btn-sm btn-atempo-outline w-100">Guardar fecha y anticipo</button>
-      </form>
-
-      <!-- Formulario 2: Verificación de comprobante (RF11) -->
-      <form class="atempo-card" action="#" method="post">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h2 class="h6 fw-bold mb-0">Comprobante #000812</h2>
-          <span class="badge-estado badge-por-verificar">Por verificar</span>
-        </div>
-        <div class="mb-3">
-          <label for="monto-verificado" class="form-label small fw-semibold">Monto verificado en banco (USD)</label>
-          <input type="number" id="monto-verificado" class="form-control form-control-sm" step="0.01" min="0.01" value="15.00" required>
-        </div>
-        <div class="row g-2">
-          <div class="col-6">
-            <button type="submit" class="btn btn-sm btn-atempo-primary w-100">Confirmar abono</button>
-          </div>
-          <div class="col-6">
-            <button type="button" class="btn btn-sm btn-atempo-outline w-100">No verificado</button>
-          </div>
-        </div>
-      </form>
-
-      <!-- Formulario 3: Estado del pedido (RF12) -->
-      <form class="atempo-card" action="#" method="post">
-        <label for="estado-pedido" class="form-label small fw-bold">Estado del pedido</label>
-        <select id="estado-pedido" class="form-select form-select-sm mb-2">
-          <option value="pendiente" selected>Pendiente</option>
-          <option value="preparacion">En preparación</option>
-          <option value="listo">Listo</option>
-          <option value="entregado">Entregado</option>
-        </select>
-
-        <ul class="small text-muted ps-3 mb-2">
-          <li><strong>En preparación:</strong> requiere confirmar el anticipo (USD 15,00).</li>
-          <li><strong>Entregado:</strong> requiere saldo en cero (USD 0,00) y recepción confirmada.</li>
-        </ul>
-
-        <div class="form-check mb-3">
-          <input class="form-check-input" type="checkbox" id="recepcion-confirmada">
-          <label class="form-check-label small" for="recepcion-confirmada">
-            Recepción confirmada por el cliente
-          </label>
-        </div>
-
-        <button type="submit" class="btn btn-sm btn-atempo-primary w-100">Actualizar estado</button>
-      </form>
-
-      <!-- Cancelación (RF13) -->
-      <button type="button" class="btn btn-sm btn-atempo-danger-outline w-100">
-        Registrar cancelación solicitada
-      </button>
     </main>
   </div>
 </body>
