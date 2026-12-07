@@ -33,10 +33,10 @@ El propietario y el empleado de demostración están vinculados a **Dulces ESPE*
 | Archivos | Qué puedes probar |
 | --- | --- |
 | `index.html`, `registro.html` | Crear una cuenta, iniciar sesión con cualquiera de los tres roles y llegar a su pantalla inicial. |
-| `cliente-catalogo.html` | Elegir cantidades en el catálogo de Dulces ESPE, ver el total y confirmar un pedido. |
-| `cliente-pedidos.html`, `cliente-detalle.html` | Consultar los pedidos de la cuenta, estado, fecha prevista y saldo. El detalle muestra el anticipo y los abonos. El formulario de comprobantes se habilita cuando el pedido está activo, tiene saldo, tiene un anticipo positivo y el negocio tiene datos bancarios completos. |
+| `cliente-catalogo.html` | Elegir cantidades, ver el total y abrir el detalle del nuevo pedido al confirmar. |
+| `cliente-pedidos.html`, `cliente-detalle.html` | Consultar el estado, la fecha prevista, el anticipo mínimo, los abonos y el saldo. Con un pedido activo, saldo pendiente y datos bancarios completos, el detalle permite reportar el monto transferido y el número de comprobante. |
 | `empleado-pedidos.html` | Consultar, en modo de solo lectura, el identificador, estado y fecha prevista de los pedidos `pendiente`, `en_preparacion` o `listo` de su emprendimiento. Los pedidos con fecha se ordenan primero, de la más próxima a la más lejana. |
-| `admin-resumen.html`, `admin-pedidos.html`, `admin-gestionar.html` | Consultar los pedidos y cobros del emprendimiento. En cada ficha puedes guardar la fecha y el anticipo, revisar comprobantes, cambiar el estado y consultar el historial. |
+| `admin-resumen.html`, `admin-pedidos.html`, `admin-gestionar.html` | Consultar los pedidos y cobros del emprendimiento. En cada ficha puedes guardar la fecha, verificar el importe reportado con un clic, cambiar el estado y consultar el historial. |
 | `admin-catalogo.html`, `admin-negocio.html` | Recorrer los formularios de maqueta de catálogo, datos bancarios y vinculación de empleados con una sesión de propietario. |
 | `css/styles.css` | Estilos compartidos para la navegación, tarjetas, estados y foco del teclado. |
 | `js/datos-demo.js`, `js/app.js` | Cuentas, negocio y productos ficticios. Lógica de registro, sesión, pedidos y comprobantes para los tres roles. |
@@ -46,29 +46,27 @@ El catálogo referencia `img/brownies.jpg` e `img/galletas.jpg`. Esos archivos f
 ## Probar el recorrido de dos pedidos
 
 1. Entra como cliente y confirma un pedido de una caja de brownies por **USD 12,50**. Desde **Mis pedidos**, selecciona **Nuevo pedido** y confirma dos cajas de galletas por **USD 30,00**. Anota los dos identificadores `AT-…`.
-2. Selecciona **Salir** e inicia sesión como propietario. En **Pedidos**, abre cada enlace **Ver detalle** y verifica que el identificador, los productos y el total correspondan. Ambos pedidos deben aparecer como **Pendiente**, con entrega y anticipo **Por definir**. Si partes de un perfil sin pedidos, el resumen debe mostrar **2 pedidos** pendientes, **USD 0,00** de abonos y **USD 42,50** de saldo por cobrar.
+2. Desde el detalle, vuelve a **Mis pedidos**, selecciona **Salir** e inicia sesión como propietario. En **Pedidos**, abre cada enlace **Ver detalle** y verifica el identificador, los productos y el total. Ambos figuran como **Pendiente**. El pedido de brownies tiene un anticipo mínimo de **USD 12,50** y el de galletas, de **USD 15,00**. En un perfil sin pedidos anteriores, el resumen muestra **2 pedidos** pendientes y **USD 42,50** por cobrar.
 3. Sal de la sesión del propietario y entra como empleado. Busca los mismos identificadores en **Pedidos por entregar**. El empleado ve solo los pedidos activos de su emprendimiento.
 4. Vuelve a entrar como cliente e intenta abrir `admin-pedidos.html` desde el mismo origen. Atempo te devuelve a la pantalla de acceso. Un propietario sin emprendimiento asignado recibe un aviso al abrir el módulo administrativo.
 
-## Guardar la entrega y verificar un comprobante
+## Reportar y verificar el primer abono
 
-1. Entra como cliente y crea un pedido con dos cajas de brownies y una de galletas. El total debe ser **USD 40,00**. Anota el identificador del pedido.
-2. Sal y entra como propietario. En **Pedidos**, abre esa ficha. Indica una fecha de entrega y un anticipo de **USD 15,00**, y guarda. La fecha debe ser válida y el anticipo positivo y de hasta el total del pedido. Recarga la ficha para comprobar los valores.
-3. Como cliente, abre el detalle del mismo pedido y comprueba la fecha y el anticipo. Ingresa un número de comprobante ficticio. Después de reportarlo, debe figurar **Pendiente de verificación** y el saldo debe seguir en **USD 40,00**. El empleado puede comprobar la fecha en **Pedidos por entregar**.
-4. Vuelve a la ficha del propietario, ingresa **USD 15,00** como importe verificado y confirma el abono. Tras recargar, el comprobante debe figurar **Verificado** y el saldo debe ser **USD 25,00** para ambos roles.
+1. Como cliente, pide dos cajas de brownies y una de galletas. Al confirmar, el detalle debe abrirse con el total de **USD 40,00**, el mínimo de **USD 15,00** y los datos bancarios de demostración.
+2. Intenta reportar **USD 10,00** y comprueba el rechazo por quedar bajo el mínimo. Reporta **USD 20,00** con un número ficticio como `000201`. El comprobante debe mostrar ese número y quedar **Pendiente de verificación**, con saldo de **USD 40,00**. Intenta repetir ese número para comprobar que Atempo lo rechaza.
+3. Como propietario, abre el pedido y compara el número y el monto reportado. Pulsa **Verificar abono**. El saldo debe bajar a **USD 20,00** para ambos roles al volver a abrir el detalle, y debe habilitarse **Pasar a En preparación**. Guarda la fecha de entrega desde su propio formulario.
+4. Como cliente, reporta un segundo comprobante por **USD 5,00** con otro número. Márcalo **No verificado** desde la ficha del propietario. El saldo debe seguir en **USD 20,00**.
 
-La revisión guarda la decisión en el comprobante original y cada comprobante se revisa una vez. El saldo solo descuenta los importes confirmados de comprobantes verificados. Los comprobantes pendientes y los marcados como **No verificado** no descuentan del saldo.
+Dulces ESPE tiene un mínimo de demostración de **USD 15,00**, limitado al total de cada pedido. Hasta que exista un abono verificado, cada reporte debe cubrir ese mínimo. Después se admiten montos positivos hasta el saldo vigente. Un comprobante pendiente o marcado como **No verificado** no reduce el saldo. Los pedidos anteriores conservan el anticipo que tenían guardado y los comprobantes antiguos sin monto reportado conservan la verificación con importe manual.
 
 ## Completar la entrega y probar una cancelación
 
-1. Continúa con el pedido de **USD 40,00** y el anticipo verificado de **USD 15,00**. En la ficha del propietario, selecciona **Pasar a En preparación** y luego **Pasar a Listo**. Para iniciar la preparación, los abonos verificados deben cubrir el anticipo.
-2. Intenta **Marcar como Entregado**. Atempo debe bloquear el cambio e indicar que aún quedan **USD 25,00** por pagar.
-3. Como cliente, reporta otro comprobante. Como propietario, verifica los **USD 25,00** restantes. Con el saldo en **USD 0,00**, marca **El cliente confirmó la recepción del pedido** y guarda la entrega. Tras recargar, el cliente y el propietario deben ver **Entregado** y el empleado debe dejar de ver ese pedido.
+1. Continúa con el pedido de **USD 40,00** y el abono verificado de **USD 20,00**. En la ficha del propietario, selecciona **Pasar a En preparación** y luego **Pasar a Listo**.
+2. Intenta **Marcar como Entregado**. Atempo debe bloquear el cambio e indicar que aún quedan **USD 20,00** por pagar.
+3. Como cliente, reporta los **USD 20,00** restantes y verifica el nuevo comprobante como propietario. Con el saldo en **USD 0,00**, marca **El cliente confirmó la recepción del pedido** y guarda la entrega. Tras recargar, el cliente y el propietario deben ver **Entregado** y el empleado debe dejar de ver ese pedido.
 4. En la ficha de otro pedido activo, selecciona **Registrar cancelación solicitada por el cliente**. Verifica que figure **Cancelado** para el propietario y el cliente, que se conserve el historial y cualquier abono, y que el pedido salga de la vista del empleado.
 
 Cada cambio de estado queda en el historial del pedido con su fecha. **Entregado** y **Cancelado** cierran el flujo de estados.
-
-La prueba en Brave con Apache de XAMPP confirmó este recorrido. El segundo pedido, de **USD 12,50**, conservó su abono verificado de **USD 5,00** al cancelarse. Tras recargar, ambos pedidos conservaron su estado final y quedaron fuera de la lista del empleado.
 
 ## Datos de la demostración
 
@@ -79,6 +77,7 @@ La prueba en Brave con Apache de XAMPP confirmó este recorrido. El segundo pedi
 ## Mejoras pendientes
 
 - Guardar el catálogo y los datos bancarios, vincular empleados desde **Negocio** y mostrar los productos en el detalle del cliente. Incorporar las imágenes y probar el recorrido con teclado, lector de pantalla y móvil.
+- Incorporar la carga de fotos de comprobantes.
 
 ## Créditos
 

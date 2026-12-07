@@ -32,6 +32,7 @@ const datosDemo = {
     {
       id: "EM-001",
       nombre: "Dulces ESPE",
+      anticipoMinimoCentavos: 1500,
       datosBancarios: {
         banco: "Banco de demostración",
         titular: "Dulces ESPE",

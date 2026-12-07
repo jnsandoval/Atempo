@@ -40,7 +40,7 @@
           <dt class="col-7">Total del pedido</dt>
           <dd class="col-5 text-end mb-0" id="detalle-total"></dd>
 
-          <dt class="col-7">Anticipo requerido</dt>
+          <dt class="col-7">Anticipo mínimo</dt>
           <dd class="col-5 text-end mb-0" id="detalle-anticipo"></dd>
 
           <dt class="col-7">Abonos confirmados</dt>
@@ -59,6 +59,15 @@
                  id="detalle-cuenta-bancaria"></div>
 
             <form id="form-comprobante" method="post" novalidate>
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="monto-transferido">Monto transferido (USD)</label>
+                <input class="form-control" type="number" id="monto-transferido"
+                       name="montoTransferido" min="0.01" step="0.01"
+                       aria-describedby="ayuda-monto-transferido error-monto-transferido" required>
+                <div class="form-text" id="ayuda-monto-transferido"></div>
+                <div class="invalid-feedback" id="error-monto-transferido"></div>
+              </div>
+
               <label class="form-label fw-semibold" for="numero-comprobante">
                 Número del comprobante
               </label>

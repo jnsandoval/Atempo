@@ -88,6 +88,11 @@ function claveComprobante(emprendimientoId, numero) {
   return `${prefijoComprobantes}${emprendimientoId}.${numero}`;
 }
 
+function actualizarComprobantes(emprendimientoId, guardar) {
+  const bloqueos = window.navigator?.locks;
+  return bloqueos ? bloqueos.request(prefijoComprobantes + emprendimientoId, guardar) : guardar();
+}
+
 function formatearMonto(centavos) {
   return monedaAtempo.format(centavos / 100);
 }
@@ -106,6 +111,10 @@ function importeConfirmado(comprobante) {
 
 function calcularSaldo(pedido, abonado) {
   return Math.max(0, pedido.totalCentavos - abonado);
+}
+
+function anticipoMinimoDelPedido(pedido) {
+  return pedido.anticipoMinimoCentavos ?? pedido.anticipoCentavos;
 }
 
 function agruparAbonosPorPedido(pedidos, comprobantes) {
@@ -141,7 +150,7 @@ function validarCambioEstado(pedido, destino, abonado, recepcionConfirmada) {
   }
 
   if (destino === "en_preparacion") {
-    const anticipo = pedido.anticipoCentavos;
+    const anticipo = anticipoMinimoDelPedido(pedido);
     if (!Number.isSafeInteger(anticipo) || anticipo <= 0) {
       return "Define un anticipo antes de iniciar la preparación.";
     }
@@ -482,6 +491,7 @@ function iniciarCatalogoCliente(formulario) {
       return;
     }
 
+    let id;
     try {
       const productosVigentes = leerProductosDelNegocio();
       const catalogoCambio = seleccion.some((linea) => {
@@ -496,17 +506,18 @@ function iniciarCatalogoCliente(formulario) {
         return;
       }
 
-      const id = `AT-${crypto.randomUUID()}`;
+      id = `AT-${crypto.randomUUID()}`;
+      const totalCentavos = calcularTotal(seleccion);
       const pedido = {
         id,
         clienteId: sesion.usuarioId,
         emprendimientoId: negocio.id,
         productos: seleccion,
-        totalCentavos: calcularTotal(seleccion),
+        totalCentavos,
         estado: "pendiente",
         fechaRegistro: new Date().toISOString(),
         fechaEntrega: null,
-        anticipoCentavos: null,
+        anticipoMinimoCentavos: Math.min(negocio.anticipoMinimoCentavos, totalCentavos),
         recepcionConfirmada: false
       };
 
@@ -517,7 +528,7 @@ function iniciarCatalogoCliente(formulario) {
     }
 
     confirmar.disabled = true;
-    window.location.assign("cliente-pedidos.html");
+    window.location.assign(`cliente-detalle.html?id=${encodeURIComponent(id)}`);
   });
 
   mostrarProductos();
@@ -632,6 +643,7 @@ function iniciarDetalleCliente(vista) {
   const contenido = vista.querySelector("#detalle-contenido");
   const mensaje = vista.querySelector("#detalle-mensaje");
   const formulario = vista.querySelector("#form-comprobante");
+  const campoMonto = vista.querySelector("#monto-transferido");
   const campoNumero = vista.querySelector("#numero-comprobante");
   const aviso = vista.querySelector("#aviso-comprobante");
   const listaComprobantes = vista.querySelector("#detalle-comprobantes");
@@ -643,7 +655,8 @@ function iniciarDetalleCliente(vista) {
     if (saldo === 0) {
       return "El pago del pedido está completo.";
     }
-    if (!Number.isSafeInteger(pedido.anticipoCentavos) || pedido.anticipoCentavos <= 0) {
+    const anticipo = anticipoMinimoDelPedido(pedido);
+    if (!Number.isSafeInteger(anticipo) || anticipo <= 0) {
       return "El propietario aún debe definir el anticipo.";
     }
     if (!cuenta?.banco || !cuenta.titular || !cuenta.numeroCuenta) {
@@ -681,8 +694,9 @@ function iniciarDetalleCliente(vista) {
       );
       const saldo = calcularSaldo(pedido, abonado);
       const condicion = condicionDePago(pedido, cuenta, saldo);
+      const minimoTransferencia = abonado > 0 ? 1 : anticipoMinimoDelPedido(pedido);
 
-      return { pedido, negocio, cuenta, comprobantes, abonado, saldo, condicion };
+      return { pedido, negocio, cuenta, comprobantes, abonado, saldo, condicion, minimoTransferencia };
     } catch {
       contenido.hidden = true;
       mensaje.textContent = "No se pudo cargar el detalle del pedido.";
@@ -695,7 +709,7 @@ function iniciarDetalleCliente(vista) {
       return;
     }
 
-    const { pedido, negocio, cuenta, comprobantes, abonado, saldo, condicion } = detalle;
+    const { pedido, negocio, cuenta, comprobantes, abonado, saldo, condicion, minimoTransferencia } = detalle;
     const [textoEstado, claseEstado] = estadosPedido.get(pedido.estado) ?? estadoPorConfirmar;
     const fecha = formatearFechaEntrega(pedido.fechaEntrega);
 
@@ -705,9 +719,10 @@ function iniciarDetalleCliente(vista) {
       negocio?.nombre ?? pedido.emprendimientoId;
     vista.querySelector("#detalle-fecha").textContent = `Entrega prevista: ${fecha}`;
     vista.querySelector("#detalle-total").textContent = formatearMonto(pedido.totalCentavos);
-    vista.querySelector("#detalle-anticipo").textContent = pedido.anticipoCentavos == null
+    const anticipo = anticipoMinimoDelPedido(pedido);
+    vista.querySelector("#detalle-anticipo").textContent = anticipo == null
       ? "Por definir"
-      : formatearMonto(pedido.anticipoCentavos);
+      : formatearMonto(anticipo);
     vista.querySelector("#detalle-abonado").textContent = formatearMonto(abonado);
     vista.querySelector("#detalle-saldo").textContent = formatearMonto(saldo);
     vista.querySelector("#detalle-etiqueta-saldo").textContent =
@@ -725,6 +740,12 @@ function iniciarDetalleCliente(vista) {
     vista.querySelector("#detalle-cuenta-bancaria").textContent = condicion
       ? ""
       : `${cuenta.banco} · Titular: ${cuenta.titular} · Cuenta: ${cuenta.numeroCuenta}`;
+    if (!condicion) {
+      campoMonto.min = (minimoTransferencia / 100).toFixed(2);
+      campoMonto.max = (saldo / 100).toFixed(2);
+      vista.querySelector("#ayuda-monto-transferido").textContent =
+        `Ingresa entre ${formatearMonto(minimoTransferencia)} y ${formatearMonto(saldo)}.`;
+    }
 
     listaComprobantes.replaceChildren();
     vista.querySelector("#detalle-sin-comprobantes").hidden = comprobantes.length > 0;
@@ -734,7 +755,7 @@ function iniciarDetalleCliente(vista) {
       item.className = "list-group-item px-0 small text-break";
 
       const [etiqueta] = estadosComprobante.get(comprobante.estado) ?? estadoPorConfirmar;
-      const importe = importeConfirmado(comprobante);
+      const importe = comprobante.montoReportadoCentavos ?? importeConfirmado(comprobante);
       const monto = importe > 0 ? ` · ${formatearMonto(importe)}` : "";
 
       item.textContent = `#${comprobante.numeroComprobante} · ${etiqueta}${monto}`;
@@ -742,17 +763,18 @@ function iniciarDetalleCliente(vista) {
     }
   }
 
-  limpiarErroresAlEscribir([campoNumero], aviso);
+  limpiarErroresAlEscribir([campoMonto, campoNumero], aviso);
 
-  formulario.addEventListener("submit", (evento) => {
+  formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     aviso.textContent = "";
-    mostrarError(campoNumero, "");
 
+    const montoReportadoCentavos = leerMontoPositivo(campoMonto.value);
     const numero = campoNumero.value.trim();
-    if (!numero) {
-      mostrarError(campoNumero, "Ingresa el número del comprobante.");
-      campoNumero.focus();
+    if (mostrarErrores([
+      [campoMonto, montoReportadoCentavos === null ? "Ingresa un monto positivo con un máximo de dos decimales." : ""],
+      [campoNumero, numero ? "" : "Ingresa el número del comprobante."]
+    ])) {
       return;
     }
 
@@ -769,23 +791,44 @@ function iniciarDetalleCliente(vista) {
     const clave = claveComprobante(pedido.emprendimientoId, numero);
 
     try {
-      if (localStorage.getItem(clave) !== null) {
-        mostrarError(campoNumero, "Este comprobante ya fue reportado para el emprendimiento.");
-        campoNumero.focus();
+      const guardado = await actualizarComprobantes(pedido.emprendimientoId, () => {
+        const vigente = leerDetalle();
+        if (!vigente || vigente.condicion) {
+          mostrarDetalle(vigente);
+          return false;
+        }
+        if (localStorage.getItem(clave) !== null) {
+          mostrarErrores([[campoNumero, "Este comprobante ya fue reportado para el emprendimiento."]]);
+          return false;
+        }
+
+        const { minimoTransferencia, saldo } = vigente;
+        const errorMonto = montoReportadoCentavos < minimoTransferencia
+          ? `El primer abono debe cubrir el mínimo de ${formatearMonto(minimoTransferencia)}.`
+          : montoReportadoCentavos > saldo
+            ? `El monto transferido no puede superar el saldo vigente de ${formatearMonto(saldo)}.`
+            : "";
+        if (errorMonto) {
+          mostrarDetalle(vigente);
+          mostrarErrores([[campoMonto, errorMonto]]);
+          return false;
+        }
+
+        localStorage.setItem(clave, JSON.stringify({
+          pedidoId: pedido.id,
+          emprendimientoId: pedido.emprendimientoId,
+          numeroComprobante: numero,
+          medioPago: "transferencia_bancaria",
+          estado: "pendiente_verificacion",
+          montoReportadoCentavos,
+          montoConfirmadoCentavos: null,
+          fechaReporte: new Date().toISOString()
+        }));
+        return true;
+      });
+      if (!guardado) {
         return;
       }
-
-      const comprobante = {
-        pedidoId: pedido.id,
-        emprendimientoId: pedido.emprendimientoId,
-        numeroComprobante: numero,
-        medioPago: "transferencia_bancaria",
-        estado: "pendiente_verificacion",
-        montoConfirmadoCentavos: null,
-        fechaReporte: new Date().toISOString()
-      };
-
-      localStorage.setItem(clave, JSON.stringify(comprobante));
     } catch {
       aviso.textContent = "No se pudo guardar el comprobante. Inténtalo de nuevo.";
       return;
@@ -946,9 +989,16 @@ function mostrarComprobantesPropietario(vista, comprobantes) {
     estado.textContent = etiqueta;
     estado.classList.add(clase);
 
+    const montoReportado = comprobante.montoReportadoCentavos;
+    const importeReportado = fila.querySelector("[data-importe-reportado]");
+    importeReportado.hidden = montoReportado == null;
+    if (!importeReportado.hidden) {
+      importeReportado.textContent = `Monto reportado: ${formatearMonto(montoReportado)}`;
+    }
+
     const monto = importeConfirmado(comprobante);
     const importe = fila.querySelector("[data-importe]");
-    importe.hidden = monto === 0;
+    importe.hidden = monto === 0 || monto === montoReportado;
     importe.textContent = monto > 0 ? `Importe confirmado: ${formatearMonto(monto)}` : "";
 
     if (comprobante.estado === "pendiente_verificacion") {
@@ -956,25 +1006,32 @@ function mostrarComprobantesPropietario(vista, comprobantes) {
       formulario.dataset.numeroComprobante = comprobante.numeroComprobante;
       formulario.hidden = false;
 
-      const campoMonto = formulario.querySelector("[data-monto]");
-      const error = formulario.querySelector("[data-error]");
-      campoMonto.id = `monto-verificado-${indice}`;
-      error.id = `error-${campoMonto.id}`;
-      campoMonto.setAttribute("aria-describedby", error.id);
-      formulario.querySelector("[data-etiqueta]").htmlFor = campoMonto.id;
-      limpiarErroresAlEscribir([campoMonto], aviso);
+      if (montoReportado == null) {
+        formulario.querySelector("[data-verificacion-manual]").hidden = false;
+        const campoMonto = formulario.querySelector("[data-monto]");
+        const error = formulario.querySelector("[data-error]");
+        campoMonto.id = `monto-verificado-${indice}`;
+        error.id = `error-${campoMonto.id}`;
+        campoMonto.setAttribute("aria-describedby", error.id);
+        formulario.querySelector("[data-etiqueta]").htmlFor = campoMonto.id;
+        limpiarErroresAlEscribir([campoMonto], aviso);
+      }
     }
 
     lista.append(fila);
   }
 }
 
-function mostrarAccionesEstadoPropietario(vista, pedido) {
+function mostrarAccionesEstadoPropietario(vista, pedido, abonado) {
   const destino = siguienteEstadoPedido.get(pedido.estado);
   const formulario = vista.querySelector("#propietario-form-estado");
   const avanzar = vista.querySelector("#propietario-avanzar-estado");
   const aviso = vista.querySelector("#propietario-aviso-estado");
+  const bloqueoPreparacion = destino === "en_preparacion"
+    ? validarCambioEstado(pedido, destino, abonado, false)
+    : "";
   formulario.hidden = !destino;
+  avanzar.disabled = Boolean(bloqueoPreparacion);
   vista.querySelector("#propietario-confirmar-recepcion").hidden = destino !== "entregado";
   vista.querySelector("#recepcion-confirmada").checked = pedido.recepcionConfirmada === true;
 
@@ -983,7 +1040,7 @@ function mostrarAccionesEstadoPropietario(vista, pedido) {
     avanzar.value = destino;
     avanzar.textContent = destino === "entregado" ? "Marcar como Entregado" : `Pasar a ${etiqueta}`;
   }
-  aviso.textContent = destino ? "" : "El pedido está cerrado y no admite cambios de estado.";
+  aviso.textContent = destino ? bloqueoPreparacion : "El pedido está cerrado y no admite cambios de estado.";
 
   const historial = pedido.historialEstados ?? [];
   const lista = vista.querySelector("#propietario-historial-estados");
@@ -1021,9 +1078,10 @@ function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
     cliente?.nombre ?? pedido.clienteId ?? "Por confirmar";
   vista.querySelector("#propietario-pedido-fecha").textContent =
     formatearFechaEntrega(pedido.fechaEntrega);
-  vista.querySelector("#propietario-pedido-anticipo").textContent = pedido.anticipoCentavos == null
+  const anticipo = anticipoMinimoDelPedido(pedido);
+  vista.querySelector("#propietario-pedido-anticipo").textContent = anticipo == null
     ? "Por definir"
-    : formatearMonto(pedido.anticipoCentavos);
+    : formatearMonto(anticipo);
   vista.querySelector("#propietario-pedido-recepcion").textContent = pedido.recepcionConfirmada
     ? "Confirmada"
     : "Por confirmar";
@@ -1032,8 +1090,13 @@ function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
   vista.querySelector("#propietario-pedido-saldo").textContent =
     formatearMonto(calcularSaldo(pedido, abonado));
   vista.querySelector("#fecha-entrega").value = pedido.fechaEntrega ?? "";
+  const anticipoManual = pedido.anticipoMinimoCentavos == null;
+  vista.querySelector("#propietario-anticipo-anterior").hidden = !anticipoManual;
+  vista.querySelector("#propietario-guardar-entrega").textContent =
+    anticipoManual ? "Guardar fecha y anticipo" : "Guardar fecha de entrega";
   const campoAnticipo = vista.querySelector("#monto-anticipo");
-  campoAnticipo.value = pedido.anticipoCentavos == null ? "" : (pedido.anticipoCentavos / 100).toFixed(2);
+  campoAnticipo.disabled = !anticipoManual;
+  campoAnticipo.value = anticipoManual && anticipo != null ? (anticipo / 100).toFixed(2) : "";
   campoAnticipo.max = (pedido.totalCentavos / 100).toFixed(2);
 
   const lista = vista.querySelector("#propietario-pedido-productos");
@@ -1048,7 +1111,7 @@ function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
 
   vista.querySelector("#propietario-pedido-sin-productos").hidden = lista.childElementCount > 0;
   mostrarComprobantesPropietario(vista, comprobantesDelPedido(pedido, comprobantes));
-  mostrarAccionesEstadoPropietario(vista, pedido);
+  mostrarAccionesEstadoPropietario(vista, pedido, abonado);
 }
 
 function configurarDetallePropietario(vista, cargarVista) {
@@ -1129,44 +1192,40 @@ function configurarDetallePropietario(vista, cargarVista) {
       }
 
       const fechaEntrega = fecha.value;
-      const anticipoCentavos = leerMontoPositivo(anticipo.value);
-      const errorAnticipo = anticipoCentavos === null || anticipoCentavos > pedido.totalCentavos
-        ? "Ingresa un anticipo positivo de hasta el total del pedido, con un máximo de dos decimales."
-        : "";
+      const errores = [[fecha, fechaEntregaValida(fechaEntrega) ? "" : "Ingresa una fecha de entrega válida."]];
+      const anticipoManual = pedido.anticipoMinimoCentavos == null;
+      if (anticipoManual) {
+        const anticipoCentavos = leerMontoPositivo(anticipo.value);
+        errores.push([anticipo, anticipoCentavos === null || anticipoCentavos > pedido.totalCentavos
+          ? "Ingresa un anticipo positivo de hasta el total del pedido, con un máximo de dos decimales."
+          : ""]);
+        pedido.anticipoCentavos = anticipoCentavos;
+      }
 
-      if (mostrarErrores([
-        [fecha, fechaEntregaValida(fechaEntrega) ? "" : "Ingresa una fecha de entrega válida."],
-        [anticipo, errorAnticipo]
-      ])) {
+      if (mostrarErrores(errores)) {
         return;
       }
 
-      localStorage.setItem(prefijoPedidos + pedido.id, JSON.stringify({
-        ...pedido, fechaEntrega, anticipoCentavos
-      }));
+      localStorage.setItem(prefijoPedidos + pedido.id, JSON.stringify({ ...pedido, fechaEntrega }));
       cargarVista();
-      avisoEntrega.textContent = "Fecha de entrega y anticipo guardados.";
+      avisoEntrega.textContent = anticipoManual
+        ? "Fecha de entrega y anticipo guardados."
+        : "Fecha de entrega guardada.";
     } catch {
-      avisoEntrega.textContent = "No se pudieron guardar la fecha de entrega y el anticipo.";
+      avisoEntrega.textContent = "No se pudieron guardar los datos de entrega.";
     }
   });
 
-  vista.querySelector("#propietario-comprobantes").addEventListener("submit", (evento) => {
+  vista.querySelector("#propietario-comprobantes").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     avisoComprobante.textContent = "";
     const formulario = evento.target;
     const numero = formulario.dataset.numeroComprobante;
     const verificar = evento.submitter?.value !== "no_verificado";
     const campoMonto = formulario.querySelector("[data-monto]");
-    const monto = verificar ? leerMontoPositivo(campoMonto.value) : null;
+    const montoManual = leerMontoPositivo(campoMonto.value);
 
-    if (verificar && mostrarErrores([
-      [campoMonto, monto === null ? "Ingresa un importe positivo con un máximo de dos decimales." : ""]
-    ])) {
-      return;
-    }
-
-    try {
+    function revisar() {
       const pedido = leerPedidoDeLaSesion();
       if (!pedido) {
         cargarVista();
@@ -1178,21 +1237,49 @@ function configurarDetallePropietario(vista, cargarVista) {
       if (comprobante?.pedidoId !== pedido.id ||
           comprobante.emprendimientoId !== pedido.emprendimientoId ||
           comprobante.numeroComprobante !== numero) {
-        cargarVista();
-        avisoComprobante.textContent = "No se encontró este comprobante en el pedido.";
-      } else if (comprobante.estado !== "pendiente_verificacion") {
-        cargarVista();
-        avisoComprobante.textContent = "Este comprobante ya fue revisado.";
-      } else {
-        localStorage.setItem(clave, JSON.stringify({
-          ...comprobante,
-          estado: verificar ? "verificado" : "no_verificado",
-          montoConfirmadoCentavos: monto
-        }));
-        cargarVista();
-        avisoComprobante.textContent = verificar ? "Abono confirmado." : "Comprobante marcado como no verificado.";
+        return "No se encontró este comprobante en el pedido.";
       }
-      avisoComprobante.focus();
+      if (comprobante.estado !== "pendiente_verificacion") {
+        return "Este comprobante ya fue revisado.";
+      }
+
+      const monto = verificar ? (comprobante.montoReportadoCentavos ?? montoManual) : null;
+      if (verificar) {
+        if (comprobante.montoReportadoCentavos == null && montoManual === null) {
+          mostrarErrores([[campoMonto, "Ingresa un importe positivo con un máximo de dos decimales."]]);
+          return;
+        }
+        if (!Number.isSafeInteger(monto) || monto <= 0) {
+          return "El monto reportado de este comprobante no es válido.";
+        }
+
+        const comprobantes = leerRegistrosAtempo(prefijoComprobantes);
+        const abonado = agruparAbonosPorPedido([pedido], comprobantes).get(pedido.id) ?? 0;
+        const saldo = calcularSaldo(pedido, abonado);
+        if (!Number.isSafeInteger(saldo)) {
+          return "No se pudo comprobar el saldo vigente del pedido.";
+        }
+        if (monto > saldo) {
+          return `El abono supera el saldo vigente de ${formatearMonto(saldo)}.`;
+        }
+      }
+
+      localStorage.setItem(clave, JSON.stringify({
+        ...comprobante,
+        estado: verificar ? "verificado" : "no_verificado",
+        montoConfirmadoCentavos: monto
+      }));
+      return verificar ? "Abono confirmado." : "Comprobante marcado como no verificado.";
+    }
+
+    try {
+      const emprendimientoId = leerSesion()?.emprendimientoId;
+      const aviso = await actualizarComprobantes(emprendimientoId, revisar);
+      if (aviso) {
+        cargarVista();
+        avisoComprobante.textContent = aviso;
+        avisoComprobante.focus();
+      }
     } catch {
       avisoComprobante.textContent = "No se pudo guardar la revisión del comprobante.";
     }
