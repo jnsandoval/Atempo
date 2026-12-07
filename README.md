@@ -33,11 +33,12 @@ El propietario y el empleado de demostración están vinculados a **Dulces ESPE*
 | Archivos | Qué puedes probar |
 | --- | --- |
 | `index.html`, `registro.html` | Crear una cuenta, iniciar sesión con cualquiera de los tres roles y llegar a su pantalla inicial. |
-| `cliente-catalogo.html` | Elegir cantidades, ver el total y abrir el detalle del nuevo pedido al confirmar. |
+| `cliente-catalogo.html` | Elegir cantidades, ver el total y el anticipo mínimo, y abrir el detalle del nuevo pedido al confirmar. |
 | `cliente-pedidos.html`, `cliente-detalle.html` | Consultar el estado, la fecha prevista, el anticipo mínimo, los abonos y el saldo. Con un pedido activo, saldo pendiente y datos bancarios completos, el detalle permite reportar el monto transferido y el número de comprobante. |
 | `empleado-pedidos.html` | Consultar, en modo de solo lectura, el identificador, estado y fecha prevista de los pedidos `pendiente`, `en_preparacion` o `listo` de su emprendimiento. Los pedidos con fecha se ordenan primero, de la más próxima a la más lejana. |
 | `admin-resumen.html`, `admin-pedidos.html`, `admin-gestionar.html` | Consultar los pedidos y cobros del emprendimiento. En cada ficha puedes guardar la fecha, verificar el importe reportado con un clic, cambiar el estado y consultar el historial. |
-| `admin-catalogo.html`, `admin-negocio.html` | Recorrer los formularios de maqueta de catálogo, datos bancarios y vinculación de empleados con una sesión de propietario. |
+| `admin-catalogo.html` | Crear y editar productos del emprendimiento con un precio y un anticipo mínimo por unidad. |
+| `admin-negocio.html` | Recorrer la maqueta de datos bancarios y vinculación de empleados con una sesión de propietario. |
 | `css/styles.css` | Estilos compartidos para la navegación, tarjetas, estados y foco del teclado. |
 | `js/datos-demo.js`, `js/app.js` | Cuentas, negocio y productos ficticios. Lógica de registro, sesión, pedidos y comprobantes para los tres roles. |
 
@@ -46,18 +47,26 @@ El catálogo referencia `img/brownies.jpg` e `img/galletas.jpg`. Esos archivos f
 ## Probar el recorrido de dos pedidos
 
 1. Entra como cliente y confirma un pedido de una caja de brownies por **USD 12,50**. Desde **Mis pedidos**, selecciona **Nuevo pedido** y confirma dos cajas de galletas por **USD 30,00**. Anota los dos identificadores `AT-…`.
-2. Desde el detalle, vuelve a **Mis pedidos**, selecciona **Salir** e inicia sesión como propietario. En **Pedidos**, abre cada enlace **Ver detalle** y verifica el identificador, los productos y el total. Ambos figuran como **Pendiente**. El pedido de brownies tiene un anticipo mínimo de **USD 12,50** y el de galletas, de **USD 15,00**. En un perfil sin pedidos anteriores, el resumen muestra **2 pedidos** pendientes y **USD 42,50** por cobrar.
+2. Desde el detalle, vuelve a **Mis pedidos**, selecciona **Salir** e inicia sesión como propietario. En **Pedidos**, abre cada enlace **Ver detalle** y verifica el identificador, los productos y el total. Ambos figuran como **Pendiente**. Con el catálogo de demostración, el pedido de brownies tiene un anticipo mínimo de **USD 4,00** y el de galletas, de **USD 14,00**. En un perfil sin pedidos anteriores, el resumen muestra **2 pedidos** pendientes y **USD 42,50** por cobrar.
 3. Sal de la sesión del propietario y entra como empleado. Busca los mismos identificadores en **Pedidos por entregar**. El empleado ve solo los pedidos activos de su emprendimiento.
 4. Vuelve a entrar como cliente e intenta abrir `admin-pedidos.html` desde el mismo origen. Atempo te devuelve a la pantalla de acceso. Un propietario sin emprendimiento asignado recibe un aviso al abrir el módulo administrativo.
 
+## Configurar el anticipo por producto
+
+1. Como propietario, abre **Catálogo**. Selecciona **Editar** junto a la caja de brownies y guarda un precio de **USD 12,50** y un anticipo de **USD 4,00**. Repite con la caja de galletas a **USD 15,00** y un anticipo de **USD 7,00**. Para crear otro producto, completa el formulario **Nuevo producto**. El anticipo por unidad es obligatorio, debe ser positivo y puede llegar hasta el precio unitario.
+2. Como cliente, pide dos cajas de brownies y una de galletas. El total debe ser **USD 40,00** y el anticipo, **USD 15,00**. Confirma y comprueba el mínimo en el detalle de ambos roles.
+3. Edita el anticipo de los brownies a **USD 5,00** y repite el pedido. El mínimo del pedido nuevo debe ser **USD 17,00**. El pedido anterior conserva su mínimo de **USD 15,00**.
+
+El mínimo del pedido suma el anticipo unitario multiplicado por la cantidad de cada producto. Si hay productos antiguos sin mínimo propio, Atempo añade el mínimo anterior del emprendimiento una sola vez, con tope en el subtotal de esos productos. En Dulces ESPE ese mínimo es de **USD 15,00**.
+
 ## Reportar y verificar el primer abono
 
-1. Como cliente, pide dos cajas de brownies y una de galletas. Al confirmar, el detalle debe abrirse con el total de **USD 40,00**, el mínimo de **USD 15,00** y los datos bancarios de demostración.
+1. Con los anticipos de demostración de **USD 4,00** por caja de brownies y **USD 7,00** por caja de galletas, pide dos cajas de brownies y una de galletas. Al confirmar, el detalle debe abrirse con el total de **USD 40,00**, el mínimo de **USD 15,00** y los datos bancarios de demostración.
 2. Intenta reportar **USD 10,00** y comprueba el rechazo por quedar bajo el mínimo. Reporta **USD 20,00** con un número ficticio como `000201`. El comprobante debe mostrar ese número y quedar **Pendiente de verificación**, con saldo de **USD 40,00**. Intenta repetir ese número para comprobar que Atempo lo rechaza.
 3. Como propietario, abre el pedido y compara el número y el monto reportado. Pulsa **Verificar abono**. El saldo debe bajar a **USD 20,00** para ambos roles al volver a abrir el detalle, y debe habilitarse **Pasar a En preparación**. Guarda la fecha de entrega desde su propio formulario.
 4. Como cliente, reporta un segundo comprobante por **USD 5,00** con otro número. Márcalo **No verificado** desde la ficha del propietario. El saldo debe seguir en **USD 20,00**.
 
-Dulces ESPE tiene un mínimo de demostración de **USD 15,00**, limitado al total de cada pedido. Hasta que exista un abono verificado, cada reporte debe cubrir ese mínimo. Después se admiten montos positivos hasta el saldo vigente. Un comprobante pendiente o marcado como **No verificado** no reduce el saldo. Los pedidos anteriores conservan el anticipo que tenían guardado y los comprobantes antiguos sin monto reportado conservan la verificación con importe manual.
+Hasta que exista un abono verificado, cada reporte debe cubrir el mínimo guardado en el pedido. Después se admiten montos positivos hasta el saldo vigente. Un comprobante pendiente o marcado como **No verificado** no reduce el saldo. Los pedidos anteriores conservan el anticipo que tenían guardado y los comprobantes antiguos sin monto reportado conservan la verificación con importe manual.
 
 ## Completar la entrega y probar una cancelación
 
@@ -70,13 +79,13 @@ Cada cambio de estado queda en el historial del pedido con su fecha. **Entregado
 
 ## Datos de la demostración
 
-- **`localStorage`** guarda las cuentas registradas, los pedidos y los comprobantes con las claves `atempo.cuenta.*`, `atempo.pedido.*` y `atempo.comprobante.*`. El catálogo admite datos en `atempo.productos`. El detalle del cliente y la vista del empleado consultan `atempo.emprendimiento.<id>` cuando existe y usan los datos de demostración como respaldo.
+- **`localStorage`** guarda las cuentas registradas, los pedidos y los comprobantes con las claves `atempo.cuenta.*`, `atempo.pedido.*` y `atempo.comprobante.*`. El propietario y el cliente comparten `atempo.productos`. El precio y el anticipo unitario se guardan en centavos. El detalle del cliente y la vista del empleado consultan `atempo.emprendimiento.<id>` cuando existe y usan los datos de demostración como respaldo.
 - **`sessionStorage`** guarda el usuario, rol y negocio de la sesión en `atempo.sesion`. La sesión se conserva al recargar la pestaña. **Salir** la elimina para los tres roles. Las cinco pantallas administrativas comprueban el rol de propietario y limitan la consulta de pedidos al emprendimiento de la sesión.
 - Los registros son locales al navegador y al origen. Para empezar una prueba limpia, usa un perfil de navegador separado. El prototipo guarda contraseñas de prueba en texto plano y aplica los controles de rol en el navegador. Usa exclusivamente cuentas y comprobantes ficticios.
 
 ## Mejoras pendientes
 
-- Guardar el catálogo y los datos bancarios, vincular empleados desde **Negocio** y mostrar los productos en el detalle del cliente. Incorporar las imágenes y probar el recorrido con teclado, lector de pantalla y móvil.
+- Guardar los datos bancarios, vincular empleados desde **Negocio** y mostrar los productos en el detalle del cliente. Incorporar la carga de imágenes del catálogo y probar el recorrido con teclado, lector de pantalla y móvil.
 - Incorporar la carga de fotos de comprobantes.
 
 ## Créditos

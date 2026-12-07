@@ -1,6 +1,7 @@
 const prefijoCuentas = "atempo.cuenta.";
 const prefijoPedidos = "atempo.pedido.";
 const prefijoComprobantes = "atempo.comprobante.";
+const claveCatalogoAtempo = "atempo.productos";
 const claveSesionAtempo = "atempo.sesion";
 
 const estadosPedido = new Map([
@@ -51,6 +52,11 @@ function leerEmprendimiento(id) {
     : datosDemo.emprendimientos.find((item) => item.id === id);
 }
 
+function leerCatalogo() {
+  const guardado = localStorage.getItem(claveCatalogoAtempo);
+  return guardado ? JSON.parse(guardado) : datosDemo.productos;
+}
+
 function buscarCuenta(correo) {
   const cuentaDemo = datosDemo.cuentas.find((cuenta) => cuenta.correo === correo);
   if (cuentaDemo) {
@@ -88,9 +94,9 @@ function claveComprobante(emprendimientoId, numero) {
   return `${prefijoComprobantes}${emprendimientoId}.${numero}`;
 }
 
-function actualizarComprobantes(emprendimientoId, guardar) {
+function guardarConBloqueoLocal(clave, guardar) {
   const bloqueos = window.navigator?.locks;
-  return bloqueos ? bloqueos.request(prefijoComprobantes + emprendimientoId, guardar) : guardar();
+  return bloqueos ? bloqueos.request(clave, guardar) : guardar();
 }
 
 function formatearMonto(centavos) {
@@ -386,6 +392,7 @@ function iniciarCatalogoCliente(formulario) {
   const lista = document.getElementById("catalogo-productos");
   const plantilla = document.getElementById("plantilla-producto");
   const total = document.getElementById("catalogo-total");
+  const anticipo = document.getElementById("catalogo-anticipo");
   const confirmar = document.getElementById("confirmar-pedido");
   const aviso = document.getElementById("catalogo-aviso");
   const vacio = document.getElementById("catalogo-vacio");
@@ -407,9 +414,7 @@ function iniciarCatalogoCliente(formulario) {
   }
 
   function leerProductosDelNegocio() {
-    const guardados = localStorage.getItem("atempo.productos");
-    const catalogo = guardados ? JSON.parse(guardados) : datosDemo.productos;
-    return catalogo.filter((producto) => producto.emprendimientoId === negocio.id);
+    return leerCatalogo().filter((producto) => producto.emprendimientoId === negocio.id);
   }
 
   function obtenerSeleccion() {
@@ -419,7 +424,8 @@ function iniciarCatalogoCliente(formulario) {
         productoId: producto.id,
         nombre: producto.nombre,
         cantidad: cantidades.get(producto.id),
-        precioUnitarioCentavos: producto.precioCentavos
+        precioUnitarioCentavos: producto.precioCentavos,
+        anticipoMinimoUnitarioCentavos: producto.anticipoMinimoCentavos
       }));
   }
 
@@ -429,9 +435,26 @@ function iniciarCatalogoCliente(formulario) {
     }, 0);
   }
 
+  function calcularAnticipo(seleccion) {
+    let minimoPorProductos = 0;
+    let subtotalSinMinimo = 0;
+
+    for (const { cantidad, anticipoMinimoUnitarioCentavos, precioUnitarioCentavos } of seleccion) {
+      if (Number.isSafeInteger(anticipoMinimoUnitarioCentavos) &&
+          anticipoMinimoUnitarioCentavos > 0 && anticipoMinimoUnitarioCentavos <= precioUnitarioCentavos) {
+        minimoPorProductos += cantidad * anticipoMinimoUnitarioCentavos;
+      } else {
+        subtotalSinMinimo += cantidad * precioUnitarioCentavos;
+      }
+    }
+
+    return minimoPorProductos + Math.min(negocio.anticipoMinimoCentavos, subtotalSinMinimo);
+  }
+
   function actualizarTotal() {
     const seleccion = obtenerSeleccion();
     total.value = formatearMonto(calcularTotal(seleccion));
+    anticipo.value = formatearMonto(calcularAnticipo(seleccion));
     confirmar.disabled = seleccion.length === 0;
   }
 
@@ -496,7 +519,9 @@ function iniciarCatalogoCliente(formulario) {
       const productosVigentes = leerProductosDelNegocio();
       const catalogoCambio = seleccion.some((linea) => {
         const vigente = productosVigentes.find((item) => item.id === linea.productoId);
-        return !vigente || vigente.precioCentavos !== linea.precioUnitarioCentavos;
+        return !vigente || vigente.nombre !== linea.nombre ||
+          vigente.precioCentavos !== linea.precioUnitarioCentavos ||
+          vigente.anticipoMinimoCentavos !== linea.anticipoMinimoUnitarioCentavos;
       });
 
       if (catalogoCambio) {
@@ -506,8 +531,13 @@ function iniciarCatalogoCliente(formulario) {
         return;
       }
 
-      id = `AT-${crypto.randomUUID()}`;
       const totalCentavos = calcularTotal(seleccion);
+      if (!Number.isSafeInteger(totalCentavos) || totalCentavos <= 0) {
+        aviso.textContent = "El total del pedido está fuera del rango admitido.";
+        return;
+      }
+
+      id = `AT-${crypto.randomUUID()}`;
       const pedido = {
         id,
         clienteId: sesion.usuarioId,
@@ -517,7 +547,7 @@ function iniciarCatalogoCliente(formulario) {
         estado: "pendiente",
         fechaRegistro: new Date().toISOString(),
         fechaEntrega: null,
-        anticipoMinimoCentavos: Math.min(negocio.anticipoMinimoCentavos, totalCentavos),
+        anticipoMinimoCentavos: calcularAnticipo(seleccion),
         recepcionConfirmada: false
       };
 
@@ -791,7 +821,7 @@ function iniciarDetalleCliente(vista) {
     const clave = claveComprobante(pedido.emprendimientoId, numero);
 
     try {
-      const guardado = await actualizarComprobantes(pedido.emprendimientoId, () => {
+      const guardado = await guardarConBloqueoLocal(prefijoComprobantes + pedido.emprendimientoId, () => {
         const vigente = leerDetalle();
         if (!vigente || vigente.condicion) {
           mostrarDetalle(vigente);
@@ -1274,7 +1304,7 @@ function configurarDetallePropietario(vista, cargarVista) {
 
     try {
       const emprendimientoId = leerSesion()?.emprendimientoId;
-      const aviso = await actualizarComprobantes(emprendimientoId, revisar);
+      const aviso = await guardarConBloqueoLocal(prefijoComprobantes + emprendimientoId, revisar);
       if (aviso) {
         cargarVista();
         avisoComprobante.textContent = aviso;
@@ -1286,6 +1316,173 @@ function configurarDetallePropietario(vista, cargarVista) {
   });
 }
 
+function configurarCatalogoPropietario(vista) {
+  const formulario = vista.querySelector("#propietario-form-producto");
+  const lista = vista.querySelector("#propietario-productos");
+  const plantilla = vista.querySelector("#plantilla-producto-propietario");
+  const nombre = vista.querySelector("#prod-nombre");
+  const precio = vista.querySelector("#prod-precio");
+  const anticipo = vista.querySelector("#prod-anticipo");
+  const textoAlternativo = vista.querySelector("#prod-alt");
+  const guardar = vista.querySelector("#prod-guardar");
+  const cancelar = vista.querySelector("#prod-cancelar");
+  const aviso = vista.querySelector("#prod-aviso");
+  const campos = [nombre, precio, anticipo];
+  let productoId = null;
+
+  function valorEnDolares(centavos) {
+    const digitos = String(centavos).padStart(3, "0");
+    return `${digitos.slice(0, -2)}.${digitos.slice(-2)}`;
+  }
+
+  function editarProducto(producto) {
+    productoId = producto?.id ?? null;
+    for (const campo of campos) {
+      mostrarError(campo, "");
+    }
+    aviso.textContent = "";
+    formulario.reset();
+    vista.querySelector("#titulo-editor-producto").textContent = producto ? "Editar producto" : "Nuevo producto";
+    cancelar.hidden = !producto;
+    vista.querySelector("#prod-imagen-existente").hidden = !producto?.imagen;
+
+    if (producto) {
+      nombre.value = producto.nombre;
+      precio.value = valorEnDolares(producto.precioCentavos);
+      textoAlternativo.value = producto.textoAlternativo ?? "";
+      if (producto.anticipoMinimoCentavos != null) {
+        anticipo.value = valorEnDolares(producto.anticipoMinimoCentavos);
+      }
+    }
+  }
+
+  function mostrarCatalogo(emprendimientoId) {
+    const productos = leerCatalogo().filter((producto) => producto.emprendimientoId === emprendimientoId);
+    lista.replaceChildren();
+    vista.querySelector("#propietario-catalogo-vacio").hidden = productos.length > 0;
+
+    for (const producto of productos) {
+      const fila = plantilla.content.cloneNode(true);
+      fila.querySelector("[data-nombre]").textContent = producto.nombre;
+      fila.querySelector("[data-precio]").textContent = formatearMonto(producto.precioCentavos);
+      fila.querySelector("[data-anticipo]").textContent = producto.anticipoMinimoCentavos == null
+        ? "Anticipo según el mínimo del emprendimiento"
+        : `Anticipo por unidad: ${formatearMonto(producto.anticipoMinimoCentavos)}`;
+      const boton = fila.querySelector("[data-editar-producto]");
+      boton.dataset.editarProducto = producto.id;
+      boton.setAttribute("aria-label", `Editar ${producto.nombre}`);
+      lista.append(fila);
+    }
+  }
+
+  limpiarErroresAlEscribir(campos, aviso);
+
+  lista.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("[data-editar-producto]");
+    const sesion = leerSesion();
+    if (!boton || guardar.disabled || sesion?.rol !== "propietario" || !sesion.usuarioId || !sesion.emprendimientoId) {
+      return;
+    }
+
+    try {
+      const producto = leerCatalogo().find((item) => item.id === boton.dataset.editarProducto &&
+        item.emprendimientoId === sesion.emprendimientoId);
+      if (!producto) {
+        aviso.textContent = "El producto ya no está disponible en tu catálogo.";
+        return;
+      }
+      editarProducto(producto);
+      nombre.focus();
+    } catch {
+      aviso.textContent = "No se pudo abrir el producto.";
+    }
+  });
+
+  cancelar.addEventListener("click", () => {
+    if (!guardar.disabled) {
+      editarProducto(null);
+      nombre.focus();
+    }
+  });
+
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const sesion = leerSesion();
+    if (guardar.disabled || sesion?.rol !== "propietario" || !sesion.usuarioId || !sesion.emprendimientoId) {
+      return;
+    }
+
+    aviso.textContent = "";
+    const nombreProducto = nombre.value.trim();
+    const precioCentavos = leerMontoPositivo(precio.value);
+    const anticipoMinimoCentavos = leerMontoPositivo(anticipo.value);
+    const errorAnticipo = anticipoMinimoCentavos === null
+      ? "Ingresa un anticipo positivo con un máximo de dos decimales."
+      : precioCentavos !== null && anticipoMinimoCentavos > precioCentavos
+        ? "El anticipo por unidad no puede superar el precio unitario."
+        : "";
+
+    if (mostrarErrores([
+      [nombre, nombreProducto ? "" : "Ingresa el nombre del producto."],
+      [precio, precioCentavos === null ? "Ingresa un precio positivo con un máximo de dos decimales." : ""],
+      [anticipo, errorAnticipo]
+    ])) {
+      return;
+    }
+
+    const idEdicion = productoId;
+    const { emprendimientoId, usuarioId } = sesion;
+    const textoAlt = textoAlternativo.value.trim();
+    guardar.disabled = true;
+
+    try {
+      const guardado = await guardarConBloqueoLocal(claveCatalogoAtempo, () => {
+        const vigente = leerSesion();
+        if (vigente?.rol !== "propietario" || vigente.usuarioId !== usuarioId ||
+            vigente.emprendimientoId !== emprendimientoId) {
+          return false;
+        }
+
+        const productos = [...leerCatalogo()];
+        const indice = idEdicion === null ? productos.length : productos.findIndex((producto) =>
+          producto.id === idEdicion && producto.emprendimientoId === emprendimientoId);
+        if (indice < 0) {
+          return false;
+        }
+
+        const producto = {
+          ...productos[indice],
+          id: idEdicion ?? `PRD-${crypto.randomUUID()}`,
+          emprendimientoId,
+          nombre: nombreProducto,
+          precioCentavos,
+          anticipoMinimoCentavos
+        };
+        if (producto.imagen) {
+          producto.textoAlternativo = textoAlt;
+        }
+        productos[indice] = producto;
+        localStorage.setItem(claveCatalogoAtempo, JSON.stringify(productos));
+        return true;
+      });
+
+      if (guardado) {
+        editarProducto(null);
+        mostrarCatalogo(emprendimientoId);
+        aviso.textContent = idEdicion === null ? "Producto creado." : "Producto actualizado.";
+      } else {
+        aviso.textContent = "El producto o la sesión cambiaron. Recarga el catálogo.";
+      }
+    } catch {
+      aviso.textContent = "No se pudo guardar el producto.";
+    } finally {
+      guardar.disabled = false;
+    }
+  });
+
+  return mostrarCatalogo;
+}
+
 function iniciarPropietario(vista) {
   const contenido = vista.querySelector("#propietario-contenido");
   const mensaje = vista.querySelector("#propietario-mensaje");
@@ -1295,6 +1492,7 @@ function iniciarPropietario(vista) {
     pedidos: mostrarPedidosPropietario,
     detalle: mostrarDetallePropietario
   }[vista.dataset.vista];
+  const mostrarCatalogo = vista.dataset.vista === "catalogo" ? configurarCatalogoPropietario(vista) : null;
   configurarSalida("salir-propietario");
 
   function mostrarAviso(texto) {
@@ -1328,6 +1526,7 @@ function iniciarPropietario(vista) {
     try {
       const negocio = leerEmprendimiento(emprendimientoId);
       nombreNegocio.textContent = negocio?.nombre ?? emprendimientoId;
+      mostrarCatalogo?.(emprendimientoId);
 
       if (mostrar) {
         const pedidos = leerRegistrosAtempo(prefijoPedidos)

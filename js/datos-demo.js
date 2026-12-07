@@ -47,6 +47,7 @@ const datosDemo = {
       emprendimientoId: "EM-001",
       nombre: "Caja de brownies",
       precioCentavos: 1250,
+      anticipoMinimoCentavos: 400,
       imagen: "img/brownies.jpg",
       textoAlternativo: "Caja de brownies de chocolate"
     },
@@ -55,6 +56,7 @@ const datosDemo = {
       emprendimientoId: "EM-001",
       nombre: "Caja de galletas",
       precioCentavos: 1500,
+      anticipoMinimoCentavos: 700,
       imagen: "img/galletas.jpg",
       textoAlternativo: "Caja de galletas"
     }

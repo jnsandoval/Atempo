@@ -10,7 +10,7 @@
   <script src="js/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell" id="vista-propietario" hidden>
+  <div class="app-shell" id="vista-propietario" data-vista="catalogo" hidden>
     <header class="app-header">
       <div>
         <a href="admin-resumen.html" class="app-brand">Atempo</a>
@@ -24,51 +24,58 @@
       <p id="propietario-mensaje" class="small" role="status" hidden></p>
 
       <div id="propietario-contenido" hidden>
-        <!-- Formulario Nuevo / Editar producto (RF05, RNF02, RNF06) -->
-        <form class="atempo-card" action="#" method="post">
-          <h2 class="h6 fw-bold mb-3">Nuevo / Editar producto</h2>
+        <form class="atempo-card" id="propietario-form-producto" method="post" novalidate>
+          <h2 class="h6 fw-bold mb-3" id="titulo-editor-producto">Nuevo producto</h2>
 
           <div class="mb-2">
             <label for="prod-nombre" class="form-label small fw-semibold">Nombre del producto</label>
-            <input type="text" id="prod-nombre" class="form-control form-control-sm" placeholder="Ej. Caja de Brownies" required>
+            <input type="text" id="prod-nombre" class="form-control form-control-sm"
+                   placeholder="Ej. Caja de brownies" aria-describedby="error-prod-nombre" required>
+            <div id="error-prod-nombre" class="invalid-feedback"></div>
           </div>
 
           <div class="mb-2">
             <label for="prod-precio" class="form-label small fw-semibold">Precio unitario (USD)</label>
-            <input type="number" id="prod-precio" class="form-control form-control-sm" step="0.01" min="0.01" placeholder="12.50" required>
+            <input type="number" id="prod-precio" class="form-control form-control-sm"
+                   step="0.01" min="0.01" aria-describedby="error-prod-precio" required>
+            <div id="error-prod-precio" class="invalid-feedback"></div>
           </div>
 
           <div class="mb-2">
-            <label for="prod-imagen" class="form-label small fw-semibold">Imagen del producto (opcional)</label>
-            <input type="file" id="prod-imagen" class="form-control form-control-sm" accept="image/*">
+            <label for="prod-anticipo" class="form-label small fw-semibold">Anticipo mínimo por unidad (USD)</label>
+            <input type="number" id="prod-anticipo" class="form-control form-control-sm"
+                   step="0.01" min="0.01" aria-describedby="error-prod-anticipo" required>
+            <div id="error-prod-anticipo" class="invalid-feedback"></div>
           </div>
 
-          <div class="mb-3">
+          <div class="mb-2" id="prod-imagen-existente" hidden>
             <label for="prod-alt" class="form-label small fw-semibold">Texto alternativo de la imagen</label>
             <input type="text" id="prod-alt" class="form-control form-control-sm" placeholder="Caja con 6 brownies de chocolate">
           </div>
 
-          <button type="submit" class="btn btn-sm btn-atempo-primary w-100">Guardar producto</button>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" id="prod-guardar" class="btn btn-sm btn-atempo-primary">Guardar producto</button>
+            <button type="button" id="prod-cancelar" class="btn btn-sm btn-atempo-outline" hidden>Cancelar edición</button>
+          </div>
+          <p id="prod-aviso" class="small mb-0 mt-2" role="status"></p>
         </form>
 
-        <!-- Lista de productos registrados -->
-        <section class="atempo-card" aria-label="Productos publicados">
-          <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
-            <div>
-              <div class="fw-bold small">Caja de Brownies</div>
-              <div class="text-muted small">USD 12,50</div>
-            </div>
-            <a href="#prod-nombre" class="small fw-bold text-dark">Editar</a>
-          </div>
-
-          <div class="d-flex justify-content-between align-items-center">
-            <div>
-              <div class="fw-bold small">Caja de Galletas</div>
-              <div class="text-muted small">USD 15,00</div>
-            </div>
-            <a href="#prod-nombre" class="small fw-bold text-dark">Editar</a>
-          </div>
+        <section class="atempo-card" aria-labelledby="titulo-productos-publicados">
+          <h2 class="h6 fw-bold mb-2" id="titulo-productos-publicados">Productos publicados</h2>
+          <p id="propietario-catalogo-vacio" class="small mb-0" hidden>El catálogo está vacío.</p>
+          <ul class="list-group list-group-flush" id="propietario-productos"></ul>
         </section>
+
+        <template id="plantilla-producto-propietario">
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+            <div class="small text-break">
+              <p class="fw-bold mb-0" data-nombre></p>
+              <p class="mb-0" data-precio></p>
+              <p class="text-muted mb-0" data-anticipo></p>
+            </div>
+            <button type="button" class="btn btn-sm btn-atempo-outline" data-editar-producto>Editar</button>
+          </li>
+        </template>
       </div>
     </main>
 

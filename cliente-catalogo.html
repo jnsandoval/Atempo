@@ -33,9 +33,15 @@
         <div id="catalogo-productos"></div>
         <p id="catalogo-vacio" hidden>Este emprendimiento aún no tiene productos.</p>
 
-        <div class="atempo-summary-box d-flex justify-content-between gap-2 mb-3">
-          <label class="fw-semibold" for="catalogo-total">Total del pedido</label>
-          <output class="fw-bold" id="catalogo-total">USD 0,00</output>
+        <div class="atempo-summary-box mb-3">
+          <div class="d-flex justify-content-between gap-2">
+            <label class="fw-semibold" for="catalogo-total">Total del pedido</label>
+            <output class="fw-bold" id="catalogo-total">USD 0,00</output>
+          </div>
+          <div class="d-flex justify-content-between gap-2 mt-1">
+            <label class="fw-semibold" for="catalogo-anticipo">Anticipo mínimo</label>
+            <output class="fw-bold" id="catalogo-anticipo">USD 0,00</output>
+          </div>
         </div>
 
         <button class="btn btn-atempo-primary w-100" id="confirmar-pedido"
