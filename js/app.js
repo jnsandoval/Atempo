@@ -39,7 +39,11 @@ function leerSesion() {
 }
 
 function configurarSalida(idEnlace) {
-  document.getElementById(idEnlace).addEventListener("click", () => {
+  const enlace = document.getElementById(idEnlace);
+  if (!enlace) {
+    return;
+  }
+  enlace.addEventListener("click", () => {
     sessionStorage.removeItem(claveSesionAtempo);
   });
 }
@@ -189,16 +193,21 @@ function mostrarError(campo, mensaje) {
   const error = document.getElementById(`error-${campo.id}`);
   const invalido = Boolean(mensaje);
 
-  error.textContent = mensaje;
+  if (error) {
+    error.textContent = mensaje;
+  }
   campo.classList.toggle("is-invalid", invalido);
   campo.setAttribute("aria-invalid", String(invalido));
 }
 
 function limpiarErroresAlEscribir(campos, aviso) {
   for (const campo of campos) {
+    if (!campo) continue;
     campo.addEventListener("input", () => {
       mostrarError(campo, "");
-      aviso.textContent = "";
+      if (aviso) {
+        aviso.textContent = "";
+      }
     });
   }
 }
@@ -222,6 +231,18 @@ function mostrarErrores(errores) {
 
   primerError[0].focus();
   return true;
+}
+
+function evaluarContrasena(contrasena) {
+  const reglas = {
+    longitud: contrasena.length >= 8,
+    mayuscula: /[A-ZÁÉÍÓÚÑ]/.test(contrasena),
+    minuscula: /[a-záéíóúñ]/.test(contrasena),
+    numero: /\d/.test(contrasena),
+    especial: /[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ\s]/.test(contrasena)
+  };
+  const cumplidas = Object.values(reglas).filter(Boolean).length;
+  return { reglas, cumplidas, esValida: cumplidas === 5 };
 }
 
 function iniciarAcceso(formulario) {
@@ -306,8 +327,47 @@ function iniciarRegistro(formulario) {
   const campoCorreo = formulario.elements.correo;
   const campoContrasena = formulario.elements.contrasena;
   const aviso = document.getElementById("aviso-registro");
+  const listaRequisitos = document.getElementById("requisitos-contrasena");
+  const barraClave = document.getElementById("clave-barra");
+  const nivelClave = document.getElementById("clave-nivel");
 
   limpiarErroresAlEscribir([campoNombre, campoCorreo, campoContrasena], aviso);
+
+  function actualizarIndicadorClave() {
+    const valor = campoContrasena.value;
+    const { reglas, cumplidas } = evaluarContrasena(valor);
+
+    if (listaRequisitos) {
+      for (const [nombreRegla, ok] of Object.entries(reglas)) {
+        const item = listaRequisitos.querySelector(`[data-regla="${nombreRegla}"]`);
+        if (item) {
+          item.classList.toggle("cumplido", ok);
+        }
+      }
+    }
+
+    if (barraClave && nivelClave) {
+      const porcentaje = valor ? (cumplidas / 5) * 100 : 0;
+      barraClave.style.width = `${porcentaje}%`;
+
+      if (!valor) {
+        barraClave.style.backgroundColor = "#dc2626";
+        nivelClave.textContent = "Seguridad de la contraseña: pendiente";
+      } else if (cumplidas <= 2) {
+        barraClave.style.backgroundColor = "#dc2626";
+        nivelClave.textContent = "Seguridad de la contraseña: débil";
+      } else if (cumplidas <= 4) {
+        barraClave.style.backgroundColor = "#d97706";
+        nivelClave.textContent = "Seguridad de la contraseña: casi lista";
+      } else {
+        barraClave.style.backgroundColor = "#0f766e";
+        nivelClave.textContent = "Seguridad de la contraseña: ¡segura!";
+      }
+    }
+  }
+
+  campoContrasena.addEventListener("input", actualizarIndicadorClave);
+  actualizarIndicadorClave();
 
   formulario.addEventListener("submit", (evento) => {
     evento.preventDefault();
@@ -317,13 +377,18 @@ function iniciarRegistro(formulario) {
     const correo = campoCorreo.value.trim().toLowerCase();
     const contrasena = campoContrasena.value;
     const rol = formulario.elements.rol.value;
-    const errorContrasena = contrasena.length < campoContrasena.minLength
-      ? "Ingresa una contraseña de al menos 8 caracteres."
-      : "";
+    const estadoClave = evaluarContrasena(contrasena);
+
+    let errorContrasena = "";
+    if (!contrasena) {
+      errorContrasena = "Escribe una contraseña.";
+    } else if (!estadoClave.esValida) {
+      errorContrasena = "Tu contraseña debe cumplir todos los requisitos marcados abajo (incluido un símbolo especial).";
+    }
 
     const errores = [
-      [campoNombre, nombre ? "" : "Ingresa tu nombre completo."],
-      [campoCorreo, errorDeCorreo(campoCorreo, "Ingresa un correo electrónico válido.")],
+      [campoNombre, nombre ? "" : "Escribe tu nombre completo."],
+      [campoCorreo, errorDeCorreo(campoCorreo, "Escribe un correo electrónico válido.")],
       [campoContrasena, errorContrasena]
     ];
 
@@ -332,7 +397,7 @@ function iniciarRegistro(formulario) {
     }
 
     if (rol !== "cliente" && rol !== "propietario") {
-      aviso.textContent = "Selecciona Cliente o Propietario.";
+      aviso.textContent = "Elige si eres Cliente o Propietario.";
       return;
     }
 
@@ -355,7 +420,7 @@ function iniciarRegistro(formulario) {
 
       localStorage.setItem(prefijoCuentas + correo, JSON.stringify(cuenta));
     } catch {
-      aviso.textContent = "No se pudo guardar la cuenta de prueba.";
+      aviso.textContent = "No se pudo guardar tu cuenta. Intenta otra vez.";
       return;
     }
 

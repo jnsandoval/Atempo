@@ -3,57 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Iniciar sesión | Atempo</title>
+  <title>Entrar | Atempo</title>
 
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
-        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
-        crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="css/styles.css">
 
+  <script src="js/accesibilidad.js" defer></script>
   <script src="js/datos-demo.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
   <div class="app-shell app-shell--acceso">
     <header class="app-header">
-      <span class="app-brand">Atempo</span>
+      <div class="app-brand-wrap">
+        <img src="img/imagen1.png" alt="Logo de Atempo" class="app-logo" data-opcional>
+        <span class="app-brand">Atempo</span>
+      </div>
+      <div class="app-header-actions"></div>
     </header>
 
-    <main class="app-main d-flex flex-column justify-content-center">
-      <h1 class="h4 fw-bold mb-3">Iniciar sesión</h1>
+    <main class="app-main">
+      <div class="acceso-split">
+        <section class="acceso-hero" aria-label="Bienvenida a Atempo">
+          <div class="acceso-hero-inner">
+            <span class="acceso-etiqueta">Pedidos rápidos y sin enredos</span>
+            <h2 class="display-6 fw-bold mb-3">Tus pedidos, siempre a tiempo</h2>
+            <p class="mb-3 opacity-90">
+              Haz tus pedidos en segundos, revisa tus pagos y sigue la fecha de entrega desde tu celular o computadora.
+            </p>
 
-      <form id="form-acceso" method="post" novalidate>
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="correo">
-            Correo electrónico
-          </label>
-          <input class="form-control" type="email" id="correo" name="correo"
-                 autocomplete="username" aria-describedby="error-correo" required>
-          <div class="invalid-feedback" id="error-correo"></div>
-        </div>
+            <img src="img/imagen2.png" alt="Pedidos artesanales preparados a tiempo" class="acceso-hero-img" data-opcional>
 
-        <div class="mb-3">
-          <label class="form-label fw-semibold" for="contrasena">
-            Contraseña
-          </label>
-          <input class="form-control" type="password" id="contrasena" name="contrasena"
-                 autocomplete="current-password"
-                 aria-describedby="error-contrasena" required>
-          <div class="invalid-feedback" id="error-contrasena"></div>
-        </div>
+            <ul class="acceso-beneficios">
+              <li><span class="icono-check" aria-hidden="true">✓</span> Catálogo claro con precios y totales al instante</li>
+              <li><span class="icono-check" aria-hidden="true">✓</span> Envía tu comprobante de transferencia en un paso</li>
+              <li><span class="icono-check" aria-hidden="true">✓</span> Avisos antes de que llegue el día de entrega</li>
+            </ul>
+          </div>
+        </section>
 
-        <button class="btn btn-atempo-primary w-100" type="submit">
-          Iniciar sesión
-        </button>
-        <p id="aviso-acceso" class="aviso-acceso text-danger small mb-0"
-           role="alert"></p>
-      </form>
+        <section class="acceso-panel-form" aria-labelledby="titulo-acceso">
+          <div class="acceso-form-box">
+            <h1 id="titulo-acceso" class="h3 fw-bold mb-1">Bienvenido de nuevo</h1>
+            <p class="small text-muted mb-4">Ingresa tu correo y contraseña para entrar.</p>
 
-      <p class="small text-center mt-3 mb-0">
-        ¿Aún no tienes cuenta?
-        <a class="link-dark fw-semibold" href="registro.html">Crear cuenta</a>
-      </p>
+            <form id="form-acceso" method="post" novalidate>
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="correo">
+                  Correo electrónico
+                </label>
+                <input class="form-control" type="email" id="correo" name="correo"
+                       autocomplete="username" placeholder="tu.correo@ejemplo.com"
+                       aria-describedby="error-correo" required>
+                <div class="invalid-feedback" id="error-correo"></div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold" for="contrasena">
+                  Contraseña
+                </label>
+                <div class="campo-clave-wrap">
+                  <input class="form-control" type="password" id="contrasena" name="contrasena"
+                         autocomplete="current-password" placeholder="Escribe tu contraseña"
+                         aria-describedby="error-contrasena" required>
+                  <button type="button" class="btn btn-atempo-outline btn-ver-clave"
+                          data-toggle-clave="contrasena" aria-pressed="false">
+                    Mostrar
+                  </button>
+                </div>
+                <div class="invalid-feedback d-block" id="error-contrasena"></div>
+              </div>
+
+              <button class="btn btn-atempo-primary w-100 mt-2" type="submit">
+                Entrar
+              </button>
+              <p id="aviso-acceso" class="aviso-acceso text-danger small mb-0"
+                 role="alert"></p>
+            </form>
+
+            <p class="small text-center mt-4 mb-0">
+              ¿Todavía no tienes cuenta?
+              <a class="link-dark fw-bold" href="registro.html">Crear una cuenta gratis</a>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 </body>

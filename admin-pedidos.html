@@ -1,44 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Atempo - Pedidos</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedidos | Atempo</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="css/styles.css">
+
+  <script src="js/accesibilidad.js" defer></script>
   <script src="js/datos-demo.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell" id="vista-propietario" data-vista="pedidos" hidden>
+  <div class="app-shell has-nav" id="vista-propietario" data-vista="pedidos" hidden>
     <header class="app-header">
-      <div>
-        <a href="admin-resumen.html" class="app-brand">Atempo</a>
-        <p class="small text-muted text-break mb-0" id="propietario-negocio"></p>
+      <div class="app-brand-wrap">
+        <img src="img/imagen1.png" alt="Logo de Atempo" class="app-logo" data-opcional>
+        <div>
+          <a href="admin-resumen.html" class="app-brand d-block lh-1">Atempo</a>
+          <p class="small text-muted text-break mb-0" id="propietario-negocio"></p>
+        </div>
       </div>
-      <a href="index.html" class="btn btn-sm btn-atempo-outline" id="salir-propietario">Salir</a>
+      <div class="app-header-actions">
+        <a href="index.html" class="btn btn-sm btn-atempo-outline" id="salir-propietario">Salir</a>
+      </div>
     </header>
-
-    <main class="app-main">
-      <h1 class="h4 fw-bold mb-3">Pedidos</h1>
-      <p id="propietario-mensaje" class="small" role="status" hidden></p>
-
-      <div id="propietario-contenido" hidden>
-        <div id="propietario-pedidos"></div>
-      </div>
-
-      <template id="plantilla-pedido-propietario">
-        <article class="atempo-card">
-          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-            <h2 class="h6 fw-bold text-break mb-0" data-pedido-id></h2>
-            <span class="badge-estado" data-estado></span>
-          </div>
-          <p class="small mb-2">Entrega prevista: <strong data-fecha></strong></p>
-          <p class="small mb-2">Total: <span data-total></span> · Saldo: <strong data-saldo></strong></p>
-          <a class="small fw-bold text-dark" data-detalle>Ver detalle</a>
-        </article>
-      </template>
-    </main>
 
     <nav class="app-bottom-nav" aria-label="Navegación del propietario">
       <a href="admin-resumen.html">Resumen</a>
@@ -46,6 +33,31 @@
       <a href="admin-catalogo.html">Catálogo</a>
       <a href="admin-negocio.html">Negocio</a>
     </nav>
+
+    <main class="app-main">
+      <h1 class="h4 fw-bold mb-3">Pedidos recibidos</h1>
+      <p id="propietario-mensaje" class="small" role="status" hidden></p>
+
+      <div id="propietario-contenido" hidden>
+        <div id="propietario-pedidos" class="atempo-grid-tarjetas"></div>
+      </div>
+
+      <template id="plantilla-pedido-propietario">
+        <article class="atempo-card d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <h2 class="h6 fw-bold text-break mb-0" data-pedido-id></h2>
+              <span class="badge-estado" data-estado></span>
+            </div>
+            <p class="small mb-2">Entrega prevista: <strong data-fecha></strong></p>
+            <p class="small text-muted mb-3">Total: <span data-total></span> · Saldo: <strong data-saldo></strong></p>
+          </div>
+          <div class="border-top pt-2">
+            <a class="small fw-bold link-dark" data-detalle>Gestionar pedido →</a>
+          </div>
+        </article>
+      </template>
+    </main>
   </div>
 </body>
 </html>
