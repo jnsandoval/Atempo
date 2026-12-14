@@ -68,6 +68,19 @@
       skipLink.className = "skip-link";
       skipLink.textContent = "Ir directo al contenido";
       document.body.prepend(skipLink);
+
+      const navegacion = document.querySelector(".app-bottom-nav");
+      if (navegacion) {
+        main.addEventListener("focusin", ({ target }) => {
+          if (target === main) return;
+          window.requestAnimationFrame(() => {
+            if (document.activeElement !== target || getComputedStyle(navegacion).position !== "fixed") return;
+            if (target.getBoundingClientRect().bottom > navegacion.getBoundingClientRect().top) {
+              target.scrollIntoView({ block: "center", inline: "nearest" });
+            }
+          });
+        });
+      }
     }
 
 
@@ -90,9 +103,13 @@
         const input = document.getElementById(boton.dataset.toggleClave);
         if (!input) return;
         const mostrar = input.type === "password";
+        const accion = mostrar ? "Ocultar" : "Mostrar";
         input.type = mostrar ? "text" : "password";
-        boton.textContent = mostrar ? "Ocultar" : "Mostrar";
-        boton.setAttribute("aria-pressed", String(mostrar));
+        boton.querySelector("[data-texto-clave]").textContent = accion;
+        boton.setAttribute("aria-label", `${accion} contraseña`);
+        const icono = boton.querySelector(".bi");
+        icono.classList.toggle("bi-eye", !mostrar);
+        icono.classList.toggle("bi-eye-slash", mostrar);
       });
     });
 
@@ -114,10 +131,7 @@
     botonAbrir.setAttribute("aria-expanded", "false");
     botonAbrir.setAttribute("aria-controls", "panel-accesibilidad");
     botonAbrir.innerHTML = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
-        <circle cx="12" cy="12" r="3"/>
-      </svg>
+      <span class="bi bi-sliders" aria-hidden="true"></span>
       <span>Tamaño y vista</span>
     `;
     contenedorAcciones.prepend(botonAbrir);

@@ -67,8 +67,10 @@
                          autocomplete="current-password" placeholder="Escribe tu contraseña"
                          aria-describedby="error-contrasena" required>
                   <button type="button" class="btn btn-atempo-outline btn-ver-clave"
-                          data-toggle-clave="contrasena" aria-pressed="false">
-                    Mostrar
+                          data-toggle-clave="contrasena" aria-controls="contrasena"
+                          aria-label="Mostrar contraseña">
+                    <span class="bi bi-eye" aria-hidden="true"></span>
+                    <span data-texto-clave>Mostrar</span>
                   </button>
                 </div>
                 <div class="invalid-feedback d-block" id="error-contrasena"></div>

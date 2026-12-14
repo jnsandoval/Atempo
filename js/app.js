@@ -20,9 +20,14 @@ const siguienteEstadoPedido = new Map([
 const estadosActivos = new Set(siguienteEstadoPedido.keys());
 const estadoPorConfirmar = ["Estado por confirmar", "badge-info"];
 const estadosComprobante = new Map([
-  ["pendiente_verificacion", ["Pendiente de verificación", "badge-por-verificar"]],
-  ["verificado", ["Verificado", "badge-verificado"]],
-  ["no_verificado", ["No verificado", "badge-cancelado"]]
+  ["pendiente_verificacion", ["Pendiente de verificación", "badge-por-verificar", "bi-hourglass-split"]],
+  ["verificado", ["Verificado", "badge-verificado", "bi-check-circle"]],
+  ["no_verificado", ["No verificado", "badge-cancelado", "bi-exclamation-triangle"]]
+]);
+
+const modalidadesEntrega = new Map([
+  ["domicilio", "Entrega a domicilio"],
+  ["retiro", "Retiro en el local"]
 ]);
 
 const monedaAtempo = new Intl.NumberFormat("es-EC", {
@@ -120,6 +125,26 @@ function configurarImagenProducto(foto, producto) {
 
 function formatearFechaEntrega(fecha) {
   return fecha ? fecha.split("-").reverse().join("/") : "Por definir";
+}
+
+function mostrarDatosEntrega(lista, entrega) {
+  const modalidad = modalidadesEntrega.get(entrega?.modalidad) ?? "Modalidad por definir";
+  const datos = [["Modalidad de entrega", modalidad]];
+  if (entrega?.modalidad === "domicilio") {
+    datos.push(["Dirección", entrega.direccion]);
+    if (entrega.referencia) {
+      datos.push(["Referencia", entrega.referencia]);
+    }
+  }
+
+  lista.replaceChildren();
+  for (const [etiqueta, valor] of datos) {
+    const termino = document.createElement("dt");
+    termino.textContent = etiqueta;
+    const descripcion = document.createElement("dd");
+    descripcion.textContent = valor;
+    lista.append(termino, descripcion);
+  }
 }
 
 function importeConfirmado(comprobante) {
@@ -245,6 +270,11 @@ function errorDeCorreo(campo, mensajeFormato) {
   return campo.validity.typeMismatch ? mensajeFormato : "";
 }
 
+function enfocarEnVista(elemento) {
+  elemento.focus({ preventScroll: true });
+  elemento.scrollIntoView({ block: "center", inline: "nearest" });
+}
+
 function mostrarErrores(errores) {
   for (const [campo, mensaje] of errores) {
     mostrarError(campo, mensaje);
@@ -255,7 +285,7 @@ function mostrarErrores(errores) {
     return false;
   }
 
-  primerError[0].focus();
+  enfocarEnVista(primerError[0]);
   return true;
 }
 
@@ -470,8 +500,14 @@ function iniciarCatalogoCliente(formulario) {
   const total = document.getElementById("catalogo-total");
   const anticipo = document.getElementById("catalogo-anticipo");
   const confirmar = document.getElementById("confirmar-pedido");
+  const sinSeleccion = document.getElementById("catalogo-sin-seleccion");
   const aviso = document.getElementById("catalogo-aviso");
   const vacio = document.getElementById("catalogo-vacio");
+  const modalidadEntrega = formulario.elements.modalidadEntrega;
+  const opcionDomicilio = formulario.querySelector("#entrega-domicilio");
+  const datosDomicilio = formulario.querySelector("#catalogo-datos-domicilio");
+  const campoDireccion = formulario.elements.direccionEntrega;
+  const campoReferencia = formulario.elements.referenciaEntrega;
   const cantidades = new Map();
 
   if (!negocio) {
@@ -532,6 +568,7 @@ function iniciarCatalogoCliente(formulario) {
     total.value = formatearMonto(calcularTotal(seleccion));
     anticipo.value = formatearMonto(calcularAnticipo(seleccion));
     confirmar.disabled = seleccion.length === 0;
+    sinSeleccion.hidden = !confirmar.disabled || productos.length === 0;
   }
 
   function mostrarProductos() {
@@ -561,6 +598,9 @@ function iniciarCatalogoCliente(formulario) {
         unidades = Math.max(0, unidades + cambio);
         cantidades.set(producto.id, unidades);
         cantidad.textContent = unidades;
+        if (unidades === 0 && document.activeElement === restar) {
+          sumar.focus();
+        }
         restar.disabled = unidades === 0;
         aviso.textContent = "";
         actualizarTotal();
@@ -575,6 +615,23 @@ function iniciarCatalogoCliente(formulario) {
     actualizarTotal();
   }
 
+  function actualizarDatosDomicilio() {
+    const domicilio = opcionDomicilio.checked;
+    datosDomicilio.hidden = !domicilio;
+    campoDireccion.disabled = !domicilio;
+    campoDireccion.required = domicilio;
+    campoReferencia.disabled = !domicilio;
+    mostrarError(opcionDomicilio, "");
+    if (!domicilio) {
+      mostrarError(campoDireccion, "");
+    }
+  }
+
+  formulario.querySelector("#catalogo-modalidad-entrega").addEventListener("change", actualizarDatosDomicilio);
+  window.addEventListener("pageshow", actualizarDatosDomicilio);
+  limpiarErroresAlEscribir([campoDireccion], aviso);
+  actualizarDatosDomicilio();
+
   formulario.addEventListener("submit", (evento) => {
     evento.preventDefault();
 
@@ -583,6 +640,19 @@ function iniciarCatalogoCliente(formulario) {
       return;
     }
 
+    const modalidad = modalidadEntrega.value;
+    const domicilio = modalidad === "domicilio";
+    const direccion = campoDireccion.value.trim();
+    if (mostrarErrores([
+      [opcionDomicilio, modalidadesEntrega.has(modalidad) ? "" : "Elige cómo quieres recibir tu pedido."],
+      [campoDireccion, domicilio && !direccion ? "Ingresa la dirección de entrega." : ""]
+    ])) {
+      return;
+    }
+
+    const entrega = domicilio
+      ? { modalidad, direccion, referencia: campoReferencia.value.trim() }
+      : { modalidad };
     let id;
     try {
       const productosVigentes = leerProductosDelNegocio();
@@ -616,6 +686,7 @@ function iniciarCatalogoCliente(formulario) {
         estado: "pendiente",
         fechaRegistro: new Date().toISOString(),
         fechaEntrega: null,
+        entrega,
         anticipoMinimoCentavos: calcularAnticipo(seleccion),
         recepcionConfirmada: false
       };
@@ -711,7 +782,7 @@ function mostrarPedidosCliente(vista) {
     tarjeta.querySelector("[data-pedido-id]").textContent = `Pedido #${pedido.id}`;
     tarjeta.querySelector("[data-negocio]").textContent =
       negocio?.nombre ?? pedido.emprendimientoId;
-    tarjeta.querySelector("[data-fecha]").textContent = `Entrega prevista: ${fecha}`;
+    tarjeta.querySelector("[data-fecha]").textContent = fecha;
     tarjeta.querySelector("[data-saldo]").textContent =
       `${etiquetaSaldo}: ${formatearMonto(saldo)}`;
 
@@ -737,6 +808,13 @@ function mostrarPedidosCliente(vista) {
   }
 }
 
+function mostrarEstadoComprobante(etiquetaEstado, estado) {
+  const [texto, clase, icono = "bi-question-circle"] = estadosComprobante.get(estado) ?? estadoPorConfirmar;
+  etiquetaEstado.classList.add(clase);
+  etiquetaEstado.querySelector(".bi").classList.add(icono);
+  etiquetaEstado.querySelector("[data-texto-estado]").textContent = texto;
+}
+
 function iniciarDetalleCliente(vista) {
   const idPedido = new URLSearchParams(window.location.search).get("id");
   const contenido = vista.querySelector("#detalle-contenido");
@@ -746,6 +824,7 @@ function iniciarDetalleCliente(vista) {
   const campoNumero = vista.querySelector("#numero-comprobante");
   const aviso = vista.querySelector("#aviso-comprobante");
   const listaComprobantes = vista.querySelector("#detalle-comprobantes");
+  const plantilla = vista.querySelector("#plantilla-comprobante-cliente");
 
   function condicionDePago(pedido, cuenta, saldo) {
     if (!estadosActivos.has(pedido.estado)) {
@@ -816,7 +895,8 @@ function iniciarDetalleCliente(vista) {
     vista.querySelector("#detalle-titulo").textContent = `Pedido #${pedido.id}`;
     vista.querySelector("#detalle-negocio").textContent =
       negocio?.nombre ?? pedido.emprendimientoId;
-    vista.querySelector("#detalle-fecha").textContent = `Entrega prevista: ${fecha}`;
+    vista.querySelector("#detalle-fecha").textContent = fecha;
+    mostrarDatosEntrega(vista.querySelector("[data-datos-entrega]"), pedido.entrega);
     vista.querySelector("#detalle-total").textContent = formatearMonto(pedido.totalCentavos);
     const anticipo = anticipoMinimoDelPedido(pedido);
     vista.querySelector("#detalle-anticipo").textContent = anticipo == null
@@ -836,10 +916,10 @@ function iniciarDetalleCliente(vista) {
     condicionPago.textContent = condicion;
 
     vista.querySelector("#detalle-transferencia").hidden = Boolean(condicion);
-    vista.querySelector("#detalle-cuenta-bancaria").textContent = condicion
-      ? ""
-      : `${cuenta.banco} · Titular: ${cuenta.titular} · Cuenta: ${cuenta.numeroCuenta}`;
     if (!condicion) {
+      vista.querySelector("#detalle-banco").textContent = cuenta.banco;
+      vista.querySelector("#detalle-titular").textContent = cuenta.titular;
+      vista.querySelector("#detalle-numero-cuenta").textContent = cuenta.numeroCuenta;
       campoMonto.min = (minimoTransferencia / 100).toFixed(2);
       campoMonto.max = (saldo / 100).toFixed(2);
       vista.querySelector("#ayuda-monto-transferido").textContent =
@@ -850,14 +930,16 @@ function iniciarDetalleCliente(vista) {
     vista.querySelector("#detalle-sin-comprobantes").hidden = comprobantes.length > 0;
 
     for (const comprobante of comprobantes) {
-      const item = document.createElement("li");
-      item.className = "list-group-item px-0 small text-break";
-
-      const [etiqueta] = estadosComprobante.get(comprobante.estado) ?? estadoPorConfirmar;
+      const item = plantilla.content.cloneNode(true);
+      item.querySelector("[data-numero]").textContent = `Comprobante #${comprobante.numeroComprobante}`;
+      mostrarEstadoComprobante(item.querySelector("[data-estado]"), comprobante.estado);
       const importe = comprobante.montoReportadoCentavos ?? importeConfirmado(comprobante);
-      const monto = importe > 0 ? ` · ${formatearMonto(importe)}` : "";
-
-      item.textContent = `#${comprobante.numeroComprobante} · ${etiqueta}${monto}`;
+      const monto = item.querySelector("[data-importe]");
+      if (importe > 0) {
+        const concepto = comprobante.montoReportadoCentavos == null ? "Importe confirmado" : "Monto reportado";
+        monto.textContent = `${concepto}: ${formatearMonto(importe)}`;
+        monto.hidden = false;
+      }
       listaComprobantes.append(item);
     }
   }
@@ -936,6 +1018,7 @@ function iniciarDetalleCliente(vista) {
     formulario.reset();
     mostrarDetalle();
     aviso.textContent = "Comprobante reportado. Queda pendiente de verificación.";
+    enfocarEnVista(aviso);
   });
 
   window.addEventListener("pageshow", () => mostrarDetalle());
@@ -998,7 +1081,7 @@ function mostrarPedidosEmpleado(vista) {
     const fecha = formatearFechaEntrega(pedido.fechaEntrega);
 
     tarjeta.querySelector("[data-pedido-id]").textContent = `Pedido #${pedido.id}`;
-    tarjeta.querySelector("[data-fecha]").textContent = `Fecha prevista de entrega: ${fecha}`;
+    tarjeta.querySelector("[data-fecha]").textContent = fecha;
 
     const estado = tarjeta.querySelector("[data-estado]");
     estado.textContent = textoEstado;
@@ -1079,14 +1162,13 @@ function mostrarComprobantesPropietario(vista, comprobantes) {
   const aviso = vista.querySelector("#propietario-aviso-comprobante");
   lista.replaceChildren();
   vista.querySelector("#propietario-sin-comprobantes").hidden = comprobantes.length > 0;
+  vista.querySelector("#propietario-ayuda-comprobantes").hidden =
+    !comprobantes.some((comprobante) => comprobante.estado === "pendiente_verificacion");
 
   for (const [indice, comprobante] of comprobantes.entries()) {
     const fila = plantilla.content.cloneNode(true);
-    const [etiqueta, clase] = estadosComprobante.get(comprobante.estado) ?? estadoPorConfirmar;
     fila.querySelector("[data-numero]").textContent = `Comprobante #${comprobante.numeroComprobante}`;
-    const estado = fila.querySelector("[data-estado]");
-    estado.textContent = etiqueta;
-    estado.classList.add(clase);
+    mostrarEstadoComprobante(fila.querySelector("[data-estado]"), comprobante.estado);
 
     const montoReportado = comprobante.montoReportadoCentavos;
     const importeReportado = fila.querySelector("[data-importe-reportado]");
@@ -1177,6 +1259,7 @@ function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
     cliente?.nombre ?? pedido.clienteId ?? "Por confirmar";
   vista.querySelector("#propietario-pedido-fecha").textContent =
     formatearFechaEntrega(pedido.fechaEntrega);
+  mostrarDatosEntrega(vista.querySelector("[data-datos-entrega]"), pedido.entrega);
   const anticipo = anticipoMinimoDelPedido(pedido);
   vista.querySelector("#propietario-pedido-anticipo").textContent = anticipo == null
     ? "Por definir"
@@ -1188,6 +1271,8 @@ function mostrarDetallePropietario(vista, pedidos, abonos, comprobantes) {
   vista.querySelector("#propietario-pedido-abonos").textContent = formatearMonto(abonado);
   vista.querySelector("#propietario-pedido-saldo").textContent =
     formatearMonto(calcularSaldo(pedido, abonado));
+  vista.querySelector("#propietario-etiqueta-saldo").textContent =
+    pedido.estado === "cancelado" ? "Saldo al cierre" : "Saldo pendiente";
   vista.querySelector("#fecha-entrega").value = pedido.fechaEntrega ?? "";
   const anticipoManual = pedido.anticipoMinimoCentavos == null;
   vista.querySelector("#propietario-anticipo-anterior").hidden = !anticipoManual;
@@ -1276,7 +1361,7 @@ function configurarDetallePropietario(vista, cargarVista) {
     }
 
     avisoEstado.textContent = aviso;
-    avisoEstado.focus();
+    enfocarEnVista(avisoEstado);
   });
 
   formularioEntrega.addEventListener("submit", (evento) => {
@@ -1310,6 +1395,7 @@ function configurarDetallePropietario(vista, cargarVista) {
       avisoEntrega.textContent = anticipoManual
         ? "Fecha de entrega y anticipo guardados."
         : "Fecha de entrega guardada.";
+      enfocarEnVista(avisoEntrega);
     } catch {
       avisoEntrega.textContent = "No se pudieron guardar los datos de entrega.";
     }
@@ -1359,7 +1445,12 @@ function configurarDetallePropietario(vista, cargarVista) {
           return "No se pudo comprobar el saldo vigente del pedido.";
         }
         if (monto > saldo) {
-          return `El abono supera el saldo vigente de ${formatearMonto(saldo)}.`;
+          const exceso = `El abono supera el saldo vigente de ${formatearMonto(saldo)}.`;
+          if (comprobante.montoReportadoCentavos == null) {
+            mostrarErrores([[campoMonto, exceso]]);
+            return;
+          }
+          return exceso;
         }
       }
 
@@ -1377,7 +1468,7 @@ function configurarDetallePropietario(vista, cargarVista) {
       if (aviso) {
         cargarVista();
         avisoComprobante.textContent = aviso;
-        avisoComprobante.focus();
+        enfocarEnVista(avisoComprobante);
       }
     } catch {
       avisoComprobante.textContent = "No se pudo guardar la revisión del comprobante.";
@@ -1540,6 +1631,7 @@ function configurarCatalogoPropietario(vista) {
         editarProducto(null);
         mostrarCatalogo(emprendimientoId);
         aviso.textContent = idEdicion === null ? "Producto creado." : "Producto actualizado.";
+        enfocarEnVista(aviso);
       } else {
         aviso.textContent = "El producto o la sesión cambiaron. Recarga el catálogo.";
       }

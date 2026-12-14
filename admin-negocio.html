@@ -39,48 +39,26 @@
         <img src="img/imagen3.png" alt="Portada del emprendimiento" class="atempo-banner-img" data-opcional>
         <div class="atempo-banner-body">
           <h1 class="h4 fw-bold mb-1">Mi Emprendimiento</h1>
-          <p class="small text-muted mb-0">Configura tus datos de transferencia bancaria y colaboradores.</p>
+          <p class="small text-muted mb-0">Configuración en desarrollo</p>
         </div>
       </section>
 
       <p id="propietario-mensaje" class="small" role="status" hidden></p>
 
       <div id="propietario-contenido" class="atempo-two-col" hidden>
-        <form class="atempo-card" action="#" method="post">
-          <h2 class="h6 fw-bold mb-3">Datos bancarios para transferencias</h2>
-
-          <div class="mb-3">
-            <label for="negocio-nombre" class="form-label small fw-semibold">Nombre del emprendimiento</label>
-            <input type="text" id="negocio-nombre" class="form-control" value="Dulces ESPE" required>
-          </div>
-
-          <div class="mb-3">
-            <label for="negocio-titular" class="form-label small fw-semibold">Titular de la cuenta</label>
-            <input type="text" id="negocio-titular" class="form-control" value="Dulces ESPE" required>
-          </div>
-
-          <div class="mb-3">
-            <label for="negocio-cuenta" class="form-label small fw-semibold">Institución bancaria y Nro. de cuenta</label>
-            <input type="text" id="negocio-cuenta" class="form-control" value="Banco Pichincha · Cta. Ahorros 2204589102" required>
-          </div>
-
-          <button type="submit" class="btn btn-atempo-primary w-100">Guardar datos</button>
-        </form>
-
-        <form class="atempo-card" action="#" method="post">
-          <h2 class="h6 fw-bold mb-3">Vincular empleado (Solo lectura)</h2>
-
-          <div class="mb-3">
-            <label for="empleado-correo" class="form-label small fw-semibold">Correo de cuenta registrada</label>
-            <input type="email" id="empleado-correo" class="form-control" placeholder="colaborador@correo.com" required>
-          </div>
-
-          <button type="submit" class="btn btn-atempo-outline w-100 mb-3">Vincular colaborador</button>
-
+        <section class="atempo-card" aria-labelledby="titulo-datos-bancarios">
+          <h2 class="h6 fw-bold" id="titulo-datos-bancarios">Datos bancarios</h2>
           <p class="small text-muted mb-0">
-            Vinculado activo: <strong>carlos.asistente@correo.com</strong>
+            La edición está pendiente. El cliente consulta los datos de demostración desde el detalle del pedido.
           </p>
-        </form>
+        </section>
+
+        <section class="atempo-card" aria-labelledby="titulo-colaboradores">
+          <h2 class="h6 fw-bold" id="titulo-colaboradores">Colaboradores</h2>
+          <p class="small text-muted mb-0">
+            La vinculación de empleados está pendiente. La cuenta de empleado de demostración ya está vinculada.
+          </p>
+        </section>
       </div>
     </main>
   </div>

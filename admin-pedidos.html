@@ -49,11 +49,17 @@
               <h2 class="h6 fw-bold text-break mb-0" data-pedido-id></h2>
               <span class="badge-estado" data-estado></span>
             </div>
-            <p class="small mb-2">Entrega prevista: <strong data-fecha></strong></p>
+            <p class="small mb-2 atempo-con-icono">
+              <span class="bi bi-calendar-event" aria-hidden="true"></span>
+              <span>Entrega prevista: <strong data-fecha></strong></span>
+            </p>
             <p class="small text-muted mb-3">Total: <span data-total></span> · Saldo: <strong data-saldo></strong></p>
           </div>
           <div class="border-top pt-2">
-            <a class="small fw-bold link-dark" data-detalle>Gestionar pedido →</a>
+            <a class="small fw-bold link-dark atempo-con-icono" data-detalle>
+              <span>Gestionar pedido</span>
+              <span class="bi bi-arrow-right" aria-hidden="true"></span>
+            </a>
           </div>
         </article>
       </template>

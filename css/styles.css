@@ -1,3 +1,5 @@
+@import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css");
+
 /* =========================================================
    ATEMPO - Diseño Adaptable (Pantalla Completa) y Accesible
    ========================================================= */
@@ -14,6 +16,7 @@
   --atempo-border-soft: #f2e5dc;
   --atempo-text: #231712;
   --atempo-text-muted: #635147;
+  --atempo-error: #a52822;
   --atempo-success: #0f766e;
   --atempo-success-bg: #e6f7f5;
   --atempo-focus: #ea580c;
@@ -35,6 +38,7 @@ html[data-tema="oscuro"] {
   --atempo-border-soft: #302824;
   --atempo-text: #faf5f2;
   --atempo-text-muted: #d1c3bc;
+  --atempo-error: #ff8a80;
   --atempo-success: #34d399;
   --atempo-success-bg: #132d27;
   --atempo-focus: #fbbf24;
@@ -54,6 +58,7 @@ html[data-tema="alto-contraste"] {
   --atempo-border-soft: #ffffff;
   --atempo-text: #ffffff;
   --atempo-text-muted: #f5f5f5;
+  --atempo-error: #ff8a8a;
   --atempo-success: #4ade80;
   --atempo-success-bg: #001f0a;
   --atempo-focus: #ffeb3b;
@@ -99,6 +104,10 @@ body {
   width: 100%;
   min-height: 100vh;
   min-height: 100svh;
+}
+
+html {
+  scroll-padding-block: 5.5rem 4.5rem;
 }
 
 body {
@@ -217,6 +226,7 @@ body {
 
 .app-bottom-nav a {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -225,6 +235,8 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   color: var(--atempo-text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
   text-decoration: none;
   border-top: 3px solid transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -259,6 +271,69 @@ body {
   padding: 1rem 1.1rem;
 }
 
+.atempo-importes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  column-gap: 0.85rem;
+  row-gap: 0.4rem;
+  margin: 0;
+}
+
+.atempo-importes dt,
+.atempo-importes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.atempo-importes dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.atempo-datos-entrega {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+.atempo-datos-entrega dd {
+  text-align: start;
+}
+
+.atempo-importe-destacado {
+  border-top: 1px solid var(--atempo-border);
+  padding-top: 0.55rem;
+  font-weight: 700;
+}
+
+.atempo-comprobantes {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.atempo-comprobante,
+.atempo-aviso:not(:empty) {
+  border: 1px solid var(--atempo-border);
+  border-radius: 12px;
+  background-color: var(--atempo-surface-muted);
+  padding: 0.75rem 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.atempo-aviso {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+}
+
+.atempo-aviso:empty {
+  margin: 0;
+}
+
+.atempo-catalogo-resumen {
+  margin-top: 1rem;
+}
+
 .atempo-banner {
   border-radius: var(--atempo-radius);
   overflow: hidden;
@@ -289,13 +364,13 @@ body {
 /* --- Cuadrículas automáticas (se adaptan a cualquier ancho de pantalla) --- */
 .atempo-grid-productos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 1rem;
 }
 
 .atempo-grid-tarjetas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 1rem;
 }
 
@@ -310,6 +385,10 @@ body {
   align-items: center;
   gap: 1rem;
   transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.min-w-0 {
+  min-width: 0;
 }
 
 .atempo-product-card:hover {
@@ -330,6 +409,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .atempo-qty-controls button {
@@ -483,11 +563,13 @@ html[data-tema="alto-contraste"] .atempo-banner {
 
 .campo-clave-wrap .form-control {
   flex: 1;
+  min-width: 0;
 }
 
 .btn-ver-clave {
+  flex-shrink: 0;
   white-space: nowrap;
-  padding: 0 0.85rem;
+  padding: 0 0.65rem;
   font-size: 0.88rem;
 }
 
@@ -648,6 +730,17 @@ html[data-tema="alto-contraste"] .btn-atempo-outline {
   border: 1.5px solid transparent;
 }
 
+.atempo-con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 100%;
+}
+
+.bi[aria-hidden="true"] {
+  flex-shrink: 0;
+}
+
 .badge-pendiente,
 .badge-por-verificar {
   background-color: #fef3c7;
@@ -707,6 +800,10 @@ html[data-tema="alto-contraste"] .badge-estado {
   box-shadow: 0 0 0 3px rgba(201, 59, 43, 0.18);
   background-color: var(--atempo-surface);
   color: var(--atempo-text);
+}
+
+.invalid-feedback {
+  color: var(--atempo-error);
 }
 
 html[data-tema="oscuro"] .form-control,
@@ -816,6 +913,21 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
+.app-bottom-nav a:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (max-width: 575.98px) {
+  html {
+    scroll-padding-top: 1rem;
+  }
+
+  .app-header {
+    position: relative;
+    flex-wrap: wrap;
+  }
+}
+
 /* =========================================================
    TABLET (>= 768px)
    ========================================================= */
@@ -899,6 +1011,11 @@ textarea:focus-visible,
   .atempo-catalogo-resumen {
     position: sticky;
     top: 5.5rem;
+    margin-top: 0;
+  }
+
+  .atempo-ir-resumen {
+    display: none;
   }
 
   .atempo-two-col {
@@ -906,5 +1023,13 @@ textarea:focus-visible,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.35rem;
     align-items: start;
+  }
+
+  .atempo-detalle > .atempo-card {
+    margin-bottom: 0;
+  }
+
+  .atempo-detalle-ancho {
+    grid-column: 1 / -1;
   }
 }

@@ -27,9 +27,18 @@
     </header>
 
     <nav class="app-bottom-nav" aria-label="Navegación del cliente">
-      <a href="cliente-catalogo.html">Catálogo</a>
-      <a class="active" href="cliente-pedidos.html" aria-current="page">Mis pedidos</a>
-      <a href="index.html" id="salir-pedidos">Salir</a>
+      <a class="atempo-con-icono" href="cliente-catalogo.html">
+        <span class="bi bi-shop" aria-hidden="true"></span>
+        <span>Catálogo</span>
+      </a>
+      <a class="active atempo-con-icono" href="cliente-pedidos.html" aria-current="page">
+        <span class="bi bi-list-ul" aria-hidden="true"></span>
+        <span>Mis pedidos</span>
+      </a>
+      <a class="atempo-con-icono" href="index.html" id="salir-pedidos">
+        <span class="bi bi-box-arrow-right" aria-hidden="true"></span>
+        <span>Salir</span>
+      </a>
     </nav>
 
     <main class="app-main" id="vista-pedidos-cliente" hidden>
@@ -48,12 +57,18 @@
             </div>
 
             <p class="small mb-1 fw-semibold" data-negocio></p>
-            <p class="small text-muted mb-3" data-fecha></p>
+            <p class="small text-muted mb-3 atempo-con-icono">
+              <span class="bi bi-calendar-event" aria-hidden="true"></span>
+              <span>Entrega prevista: <span data-fecha></span></span>
+            </p>
           </div>
 
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2">
             <p class="small fw-semibold mb-0" data-saldo></p>
-            <a class="small link-dark fw-bold" data-detalle>Ver detalle →</a>
+            <a class="small link-dark fw-bold atempo-con-icono" data-detalle>
+              <span>Ver detalle</span>
+              <span class="bi bi-arrow-right" aria-hidden="true"></span>
+            </a>
           </div>
         </article>
       </template>

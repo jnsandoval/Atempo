@@ -27,9 +27,18 @@
     </header>
 
     <nav class="app-bottom-nav" aria-label="Navegación del cliente">
-      <a class="active" href="cliente-catalogo.html" aria-current="page">Catálogo</a>
-      <a href="cliente-pedidos.html">Mis pedidos</a>
-      <a href="index.html" id="salir-catalogo">Salir</a>
+      <a class="active atempo-con-icono" href="cliente-catalogo.html" aria-current="page">
+        <span class="bi bi-shop" aria-hidden="true"></span>
+        <span>Catálogo</span>
+      </a>
+      <a class="atempo-con-icono" href="cliente-pedidos.html">
+        <span class="bi bi-list-ul" aria-hidden="true"></span>
+        <span>Mis pedidos</span>
+      </a>
+      <a class="atempo-con-icono" href="index.html" id="salir-catalogo">
+        <span class="bi bi-box-arrow-right" aria-hidden="true"></span>
+        <span>Salir</span>
+      </a>
     </nav>
 
     <main class="app-main">
@@ -40,10 +49,14 @@
           <p class="small text-muted mb-0">
             Emprendimiento: <strong id="catalogo-negocio"></strong>
           </p>
+          <a class="btn btn-sm btn-atempo-outline atempo-ir-resumen mt-3" href="#resumen-catalogo">
+            <span class="bi bi-list-check" aria-hidden="true"></span>
+            <span>Ir al resumen del pedido</span>
+          </a>
         </div>
       </section>
 
-      <form id="form-catalogo" method="post" class="atempo-catalogo-layout">
+      <form id="form-catalogo" method="post" class="atempo-catalogo-layout" novalidate>
         <div>
           <div id="catalogo-productos" class="atempo-grid-productos"></div>
           <p id="catalogo-vacio" class="atempo-card text-muted" hidden>
@@ -51,18 +64,41 @@
           </p>
         </div>
 
-        <aside class="atempo-card atempo-catalogo-resumen" aria-label="Resumen del pedido">
-          <h2 class="h6 fw-bold mb-3">Resumen de tu pedido</h2>
+        <aside class="atempo-card atempo-catalogo-resumen" id="resumen-catalogo"
+               aria-labelledby="titulo-resumen-catalogo" tabindex="-1">
+          <h2 class="h6 fw-bold mb-3" id="titulo-resumen-catalogo">Resumen de tu pedido</h2>
 
-          <div class="atempo-summary-box mb-3">
-            <div class="d-flex justify-content-between align-items-center gap-2">
-              <label class="fw-semibold mb-0" for="catalogo-total">Total del pedido</label>
-              <output class="fs-5 fw-bold" id="catalogo-total">USD 0,00</output>
+          <dl class="atempo-summary-box atempo-importes mb-3">
+            <dt><label for="catalogo-total">Total del pedido</label></dt>
+            <dd><output class="fw-bold" id="catalogo-total">USD 0,00</output></dd>
+            <dt><label for="catalogo-anticipo">Anticipo mínimo</label></dt>
+            <dd><output class="fw-bold" id="catalogo-anticipo">USD 0,00</output></dd>
+          </dl>
+
+          <fieldset class="mb-3" id="catalogo-modalidad-entrega">
+            <legend class="h6 fw-bold">¿Cómo quieres recibir tu pedido?</legend>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="modalidadEntrega"
+                     id="entrega-domicilio" value="domicilio" aria-describedby="error-entrega-domicilio" required>
+              <label class="form-check-label" for="entrega-domicilio">Entrega a domicilio</label>
             </div>
-            <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
-              <label class="fw-semibold mb-0" for="catalogo-anticipo">Anticipo mínimo</label>
-              <output class="fw-bold" id="catalogo-anticipo">USD 0,00</output>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="modalidadEntrega"
+                     id="entrega-retiro" value="retiro" aria-describedby="error-entrega-domicilio" required>
+              <label class="form-check-label" for="entrega-retiro">Retiro en el local</label>
             </div>
+            <div class="invalid-feedback d-block" id="error-entrega-domicilio"></div>
+          </fieldset>
+
+          <div id="catalogo-datos-domicilio" class="mb-3" hidden>
+            <div class="mb-2">
+              <label class="form-label" for="entrega-direccion">Dirección de entrega</label>
+              <input class="form-control" type="text" name="direccionEntrega" id="entrega-direccion"
+                     autocomplete="street-address" aria-describedby="error-entrega-direccion" disabled>
+              <div class="invalid-feedback" id="error-entrega-direccion"></div>
+            </div>
+            <label class="form-label" for="entrega-referencia">Referencia (opcional)</label>
+            <input class="form-control" type="text" name="referenciaEntrega" id="entrega-referencia" disabled>
           </div>
 
           <button class="btn btn-atempo-primary w-100" id="confirmar-pedido"
@@ -70,7 +106,10 @@
             Confirmar pedido
           </button>
 
-          <p class="small mt-2 mb-0" id="catalogo-aviso" role="status"></p>
+          <p class="small text-muted mt-2 mb-0" id="catalogo-sin-seleccion">
+            Añade al menos un producto para confirmar.
+          </p>
+          <p class="atempo-aviso" id="catalogo-aviso" role="status"></p>
         </aside>
       </form>
 
