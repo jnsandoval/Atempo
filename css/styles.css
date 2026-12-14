@@ -1,221 +1,910 @@
 /* =========================================================
-   ATEMPO - Hoja de estilos compartida (Bootstrap 5 + Custom)
+   ATEMPO - Diseño Adaptable (Pantalla Completa) y Accesible
    ========================================================= */
 
 :root {
-  --atempo-dark: #111827;
-  --atempo-dark-hover: #1f2937;
-  --atempo-bg-page: #f3f4f6;
+  --atempo-primary: #c93b2b;
+  --atempo-primary-hover: #a62c1e;
+  --atempo-primary-soft: #fff1ed;
+  --atempo-accent: #ea580c;
+  --atempo-bg-page: #fff8f3;
   --atempo-surface: #ffffff;
-  --atempo-surface-muted: #f8fafc;
-  --atempo-border: #d1d5db;
-  --atempo-border-soft: #e5e7eb;
-  --atempo-text: #111827;
-  --atempo-text-muted: #4b5563;
+  --atempo-surface-muted: #fdf3ec;
+  --atempo-border: #e6d5ca;
+  --atempo-border-soft: #f2e5dc;
+  --atempo-text: #231712;
+  --atempo-text-muted: #635147;
+  --atempo-success: #0f766e;
+  --atempo-success-bg: #e6f7f5;
+  --atempo-focus: #ea580c;
+  --atempo-shadow: 0 10px 28px rgba(74, 29, 18, 0.08);
+  --atempo-radius: 16px;
+  --atempo-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Fondo general y contenedor tipo app móvil (375px - 420px) */
+/* --- Tema Noche (Modo oscuro cálido) --- */
+html[data-tema="oscuro"] {
+  --atempo-primary: #fb7156;
+  --atempo-primary-hover: #f98e78;
+  --atempo-primary-soft: #311c19;
+  --atempo-accent: #fb923c;
+  --atempo-bg-page: #141110;
+  --atempo-surface: #1e1917;
+  --atempo-surface-muted: #29221f;
+  --atempo-border: #3f3530;
+  --atempo-border-soft: #302824;
+  --atempo-text: #faf5f2;
+  --atempo-text-muted: #d1c3bc;
+  --atempo-success: #34d399;
+  --atempo-success-bg: #132d27;
+  --atempo-focus: #fbbf24;
+  --atempo-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* --- Tema Alto Contraste --- */
+html[data-tema="alto-contraste"] {
+  --atempo-primary: #ffeb3b;
+  --atempo-primary-hover: #fff59d;
+  --atempo-primary-soft: #1a1a00;
+  --atempo-accent: #ffeb3b;
+  --atempo-bg-page: #000000;
+  --atempo-surface: #000000;
+  --atempo-surface-muted: #121212;
+  --atempo-border: #ffffff;
+  --atempo-border-soft: #ffffff;
+  --atempo-text: #ffffff;
+  --atempo-text-muted: #f5f5f5;
+  --atempo-success: #4ade80;
+  --atempo-success-bg: #001f0a;
+  --atempo-focus: #ffeb3b;
+  --atempo-shadow: none;
+}
+
+/* --- Preferencias de lectura --- */
+html[data-fuente="legible"] {
+  --atempo-font: Verdana, Geneva, Tahoma, Arial, sans-serif;
+}
+
+html[data-espaciado="amplio"] body {
+  line-height: 1.75;
+  letter-spacing: 0.035em;
+  word-spacing: 0.1em;
+}
+
+html[data-enlaces="subrayados"] a {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+html[data-movimiento="reducido"] *,
+html[data-movimiento="reducido"] *::before,
+html[data-movimiento="reducido"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* --- Base a pantalla completa --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 body {
   background-color: var(--atempo-bg-page);
   color: var(--atempo-text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  margin: 0;
-  padding: 1rem 0.5rem;
+  font-family: var(--atempo-font);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* Enlace rápido para teclado */
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 1rem;
+  z-index: 2000;
+  background-color: var(--atempo-primary);
+  color: #ffffff;
+  padding: 0.75rem 1.15rem;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid var(--atempo-focus);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* --- Contenedor principal fluido (sin bordes vacíos) --- */
 .app-shell {
-  max-width: 420px;
-  min-height: 820px;
-  margin: 0 auto;
-  background-color: var(--atempo-surface);
-  border: 1.5px solid var(--atempo-dark);
-  border-radius: 18px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  background-color: var(--atempo-bg-page);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+  img[hidden] {
+  display: none !important;
+}
 }
 
 .app-shell[hidden] {
-  display: none;
+  display: none !important;
 }
 
-/* Barra superior */
+/* --- Encabezado --- */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.9rem 1.1rem;
+  gap: 0.75rem;
+  padding: 0.85rem clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid var(--atempo-border-soft);
   background-color: var(--atempo-surface);
+  box-shadow: 0 2px 12px rgba(74, 29, 18, 0.04);
+}
+
+.app-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.app-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .app-brand {
   font-weight: 800;
-  font-size: 1.15rem;
-  color: var(--atempo-dark);
+  font-size: 1.3rem;
+  color: var(--atempo-primary);
   text-decoration: none;
+  letter-spacing: -0.02em;
 }
 
-/* Contenido principal */
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* --- Área principal --- */
 .app-main {
   flex: 1;
-  padding: 1.1rem;
+  width: 100%;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  outline: none;
 }
 
-/* Tarjetas y bloques internos */
+.app-shell.has-nav .app-main {
+  padding-bottom: 5.5rem;
+}
+
+/* --- Navegación (Barra inferior en móvil, menú lateral en PC) --- */
+.app-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1020;
+  display: flex;
+  border-top: 1px solid var(--atempo-border);
+  background-color: var(--atempo-surface);
+  box-shadow: 0 -4px 16px rgba(74, 29, 18, 0.08);
+}
+
+.app-bottom-nav a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0.5rem 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--atempo-text-muted);
+  text-decoration: none;
+  border-top: 3px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-bottom-nav a:hover {
+  background-color: var(--atempo-primary-soft);
+  color: var(--atempo-primary);
+}
+
+.app-bottom-nav a.active {
+  color: var(--atempo-primary);
+  font-weight: 700;
+  border-top-color: var(--atempo-primary);
+  background-color: var(--atempo-primary-soft);
+}
+
+/* --- Tarjetas y cajas --- */
 .atempo-card {
   background-color: var(--atempo-surface);
   border: 1px solid var(--atempo-border);
-  border-radius: 12px;
-  padding: 0.95rem;
-  margin-bottom: 0.9rem;
+  border-radius: var(--atempo-radius);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--atempo-shadow);
 }
 
 .atempo-summary-box {
   background-color: var(--atempo-surface-muted);
   border: 1px solid var(--atempo-border-soft);
-  border-radius: 10px;
-  padding: 0.85rem;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
 }
 
-/* Botones principales y secundarios */
-.btn-atempo-primary {
-  background-color: var(--atempo-dark);
-  border-color: var(--atempo-dark);
+.atempo-banner {
+  border-radius: var(--atempo-radius);
+  overflow: hidden;
+  border: 1px solid var(--atempo-border-soft);
+  background: linear-gradient(125deg, #8c2318 0%, #c93b2b 58%, #ea580c 100%);
   color: #ffffff;
+  margin-bottom: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--atempo-shadow);
+}
+
+.atempo-banner .text-muted {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.atempo-banner-img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.atempo-banner-body {
+  padding: 1.25rem 1.4rem;
+}
+
+/* --- Cuadrículas automáticas (se adaptan a cualquier ancho de pantalla) --- */
+.atempo-grid-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.atempo-grid-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+.atempo-grid-tarjetas .atempo-card,
+.atempo-grid-productos .atempo-card {
+  margin-bottom: 0;
+  height: 100%;
+}
+
+.atempo-product-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.atempo-product-card:hover {
+  border-color: var(--atempo-primary);
+  transform: translateY(-2px);
+}
+
+.atempo-product-img {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--atempo-border-soft);
+}
+
+.atempo-qty-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.atempo-qty-controls button {
+  min-width: 42px;
+  min-height: 42px;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.atempo-qty-value {
+  min-width: 2rem;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+/* =========================================================
+   PANTALLAS DE ACCESO (Inicio de sesión y Registro a pantalla completa)
+   ========================================================= */
+.app-shell--acceso .app-main {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.acceso-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  min-height: calc(100svh - 68px);
+}
+
+.acceso-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(140deg, #6b1d14 0%, #c93b2b 52%, #f97316 100%);
+  color: #ffffff;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.acceso-hero::after {
+  content: "";
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 70%);
+  bottom: -110px;
+  right: -90px;
+  pointer-events: none;
+}
+
+html[data-tema="alto-contraste"] .acceso-hero,
+html[data-tema="alto-contraste"] .atempo-banner {
+  background: #000000;
+  border-bottom: 2px solid #ffffff;
+}
+
+.acceso-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+
+.acceso-etiqueta {
+  display: inline-block;
+  background-color: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+.acceso-hero-img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.acceso-beneficios {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.acceso-beneficios li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.96rem;
+  font-weight: 500;
+}
+
+.acceso-beneficios .icono-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.acceso-panel-form {
+  background-color: var(--atempo-bg-page);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acceso-form-box {
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--atempo-surface);
+  border: 1px solid var(--atempo-border);
+  border-radius: 20px;
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  box-shadow: var(--atempo-shadow);
+}
+
+.app-shell--acceso .form-control,
+.app-shell--acceso .btn-atempo-primary {
+  min-height: 48px;
+}
+
+.app-shell--acceso .aviso-acceso:not(:empty) {
+  margin-top: 0.85rem;
+}
+
+/* --- Campo de contraseña con botón Mostrar / Ocultar --- */
+.campo-clave-wrap {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.campo-clave-wrap .form-control {
+  flex: 1;
+}
+
+.btn-ver-clave {
+  white-space: nowrap;
+  padding: 0 0.85rem;
+  font-size: 0.88rem;
+}
+
+/* --- Indicador dinámico de requisitos de contraseña --- */
+.clave-fuerza-wrap {
+  margin-top: 0.65rem;
+}
+
+.clave-barra-fondo {
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--atempo-border-soft);
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+
+.clave-barra-relleno {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background-color: #dc2626;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.clave-requisitos {
+  list-style: none;
+  padding: 0.75rem 0.9rem;
+  margin: 0.5rem 0 0;
+  background-color: var(--atempo-surface-muted);
+  border: 1px solid var(--atempo-border-soft);
+  border-radius: 12px;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.clave-requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--atempo-text-muted);
+  transition: color 0.15s ease;
+}
+
+.clave-requisitos li::before {
+  content: "○";
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.clave-requisitos li.cumplido {
+  color: var(--atempo-success);
   font-weight: 600;
-  border-radius: 8px;
-  padding: 0.6rem 1rem;
+}
+
+.clave-requisitos li.cumplido::before {
+  content: "✓";
+}
+
+/* --- Selector de rol amigable --- */
+.rol-opcion {
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rol-opcion:has(input:checked) {
+  background-color: var(--atempo-primary-soft);
+  border-color: var(--atempo-primary);
+  color: var(--atempo-primary);
+  font-weight: 700;
+}
+
+/* --- Botones accesibles y atractivos --- */
+.btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 12px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+}
+
+.btn-atempo-primary {
+  background-color: var(--atempo-primary);
+  border: 1.5px solid var(--atempo-primary);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0.65rem 1.2rem;
 }
 
 .btn-atempo-primary:hover,
 .btn-atempo-primary:focus {
-  background-color: var(--atempo-dark-hover);
-  border-color: var(--atempo-dark-hover);
+  background-color: var(--atempo-primary-hover);
+  border-color: var(--atempo-primary-hover);
   color: #ffffff;
+}
+
+.btn-atempo-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-atempo-outline {
   background-color: var(--atempo-surface);
-  border: 1px solid var(--atempo-border);
-  color: var(--atempo-dark);
+  border: 1.5px solid var(--atempo-border);
+  color: var(--atempo-text);
   font-weight: 600;
-  border-radius: 8px;
 }
 
-.btn-atempo-outline:hover {
-  background-color: var(--atempo-surface-muted);
-  color: var(--atempo-dark);
+.btn-atempo-outline:hover,
+.btn-atempo-outline:focus {
+  background-color: var(--atempo-primary-soft);
+  border-color: var(--atempo-primary);
+  color: var(--atempo-primary);
 }
 
 .btn-atempo-danger-outline {
   background-color: var(--atempo-surface);
-  border: 1px solid #ef4444;
+  border: 1.5px solid #dc2626;
   color: #b91c1c;
   font-weight: 600;
-  border-radius: 8px;
 }
 
-.btn-atempo-danger-outline:hover {
+.btn-atempo-danger-outline:hover,
+.btn-atempo-danger-outline:focus {
   background-color: #fef2f2;
   color: #991b1b;
 }
 
-/* Etiquetas de estado (RNF03: texto + color con alto contraste) */
+html[data-tema="oscuro"] .btn-atempo-primary,
+html[data-tema="alto-contraste"] .btn-atempo-primary {
+  color: #000000;
+}
+
+html[data-tema="alto-contraste"] .btn-atempo-outline {
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  background-color: #000000;
+}
+
+/* --- Etiquetas de estado --- */
 .badge-estado {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  padding: 0.28rem 0.6rem;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
 }
 
 .badge-pendiente,
 .badge-por-verificar {
   background-color: #fef3c7;
-  border-color: #f59e0b;
-  color: #92400e;
+  border-color: #d97706;
+  color: #78350f;
 }
 
 .badge-preparacion,
 .badge-info {
-  background-color: #eff6ff;
-  border-color: #3b82f6;
-  color: #1e40af;
+  background-color: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
 }
 
 .badge-listo,
 .badge-entregado,
 .badge-verificado {
-  background-color: #ecfdf5;
-  border-color: #10b981;
-  color: #065f46;
+  background-color: #d1fae5;
+  border-color: #059669;
+  color: #064e3b;
 }
 
 .badge-cancelado {
-  background-color: #f3f4f6;
-  border-color: #9ca3af;
-  color: #374151;
+  background-color: #f1f5f9;
+  border-color: #64748b;
+  color: #334155;
 }
 
-/* Aviso de recordatorio de entrega (RF15) */
+html[data-tema="alto-contraste"] .badge-estado {
+  background-color: #000000 !important;
+  color: #ffeb3b !important;
+  border: 2px solid #ffeb3b !important;
+}
+
+/* Aviso de entrega */
 .alerta-entrega {
   background-color: #fef3c7;
-  border: 1px solid #f59e0b;
+  border: 1.5px solid #d97706;
   color: #78350f;
-  border-radius: 10px;
-  padding: 0.75rem 0.9rem;
-  font-size: 0.88rem;
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  font-size: 0.92rem;
+  font-weight: 600;
   margin-bottom: 1rem;
 }
 
-/* Navegación inferior */
-.app-bottom-nav {
-  display: flex;
-  border-top: 1px solid var(--atempo-border);
+/* --- Formularios y colores Bootstrap en Noche / Alto contraste --- */
+.form-control {
+  border-radius: 10px;
+  border: 1.5px solid var(--atempo-border);
   background-color: var(--atempo-surface);
-  margin-top: auto;
+  color: var(--atempo-text);
 }
 
-.app-bottom-nav a {
-  flex: 1;
-  text-align: center;
-  padding: 0.7rem 0.25rem;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: var(--atempo-text-muted);
-  text-decoration: none;
-  border-top: 3px solid transparent;
+.form-control:focus {
+  border-color: var(--atempo-primary);
+  box-shadow: 0 0 0 3px rgba(201, 59, 43, 0.18);
+  background-color: var(--atempo-surface);
+  color: var(--atempo-text);
 }
 
-.app-bottom-nav a.active {
-  color: var(--atempo-dark);
-  font-weight: 700;
-  border-top-color: var(--atempo-dark);
+html[data-tema="oscuro"] .form-control,
+html[data-tema="alto-contraste"] .form-control {
+  background-color: var(--atempo-surface-muted);
+  color: var(--atempo-text);
+  border-color: var(--atempo-border);
 }
 
-/* Accesibilidad WCAG 2.2 - Foco visible para teclado (RNF04) */
+html[data-tema="oscuro"] .text-muted,
+html[data-tema="oscuro"] .form-text,
+html[data-tema="alto-contraste"] .text-muted,
+html[data-tema="alto-contraste"] .form-text {
+  color: var(--atempo-text-muted) !important;
+}
+
+html[data-tema="oscuro"] .text-dark,
+html[data-tema="oscuro"] .link-dark,
+html[data-tema="alto-contraste"] .text-dark,
+html[data-tema="alto-contraste"] .link-dark {
+  color: var(--atempo-primary) !important;
+}
+
+html[data-tema="oscuro"] .list-group-item,
+html[data-tema="alto-contraste"] .list-group-item {
+  background-color: transparent;
+  color: var(--atempo-text);
+  border-color: var(--atempo-border-soft);
+}
+
+html[data-tema="alto-contraste"] .text-danger {
+  color: #ff8a8a !important;
+}
+
+/* --- Panel de "Tamaño y vista" --- */
+.a11y-trigger {
+  white-space: nowrap;
+  border-color: var(--atempo-primary);
+  color: var(--atempo-primary);
+  background-color: var(--atempo-primary-soft);
+}
+
+.a11y-panel {
+  position: fixed;
+  top: 4.6rem;
+  right: 1rem;
+  z-index: 1500;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  background-color: var(--atempo-surface);
+  color: var(--atempo-text);
+  border: 2px solid var(--atempo-primary);
+  border-radius: 18px;
+  padding: 1.2rem;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+}
+
+.a11y-panel[hidden] {
+  display: none !important;
+}
+
+.a11y-group {
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--atempo-border-soft);
+}
+
+.a11y-group:first-of-type {
+  padding-top: 0;
+  margin-top: 0.5rem;
+  border-top: 0;
+}
+
+.a11y-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.a11y-toggle-btn {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.a11y-btn-activo {
+  background-color: var(--atempo-primary) !important;
+  color: #ffffff !important;
+  border-color: var(--atempo-primary) !important;
+}
+
+html[data-tema="oscuro"] .a11y-btn-activo,
+html[data-tema="alto-contraste"] .a11y-btn-activo {
+  color: #000000 !important;
+}
+
+/* --- Foco visible para teclado --- */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 3px solid #2563eb !important;
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--atempo-focus) !important;
   outline-offset: 2px;
 }
 
-/* Ajustes de la pantalla de acceso */
-.app-shell--acceso {
-  min-height: min(820px, calc(100vh - 2rem));
-  min-height: min(820px, calc(100svh - 2rem));
+/* =========================================================
+   TABLET (>= 768px)
+   ========================================================= */
+@media (min-width: 768px) {
+  .atempo-banner {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .atempo-banner-img {
+    width: 260px;
+    height: 155px;
+    flex-shrink: 0;
+  }
 }
 
-.app-shell--acceso .form-control,
-.app-shell--acceso .btn-atempo-primary {
-  min-height: 44px;
-}
+/* =========================================================
+   PC / MONITORES GRANDES (>= 992px)
+   ========================================================= */
+@media (min-width: 992px) {
+  /* Acceso dividido a pantalla completa (cero espacio muerto) */
+  .acceso-split {
+    grid-template-columns: 1.05fr 1fr;
+  }
 
-.app-shell--acceso .aviso-acceso:not(:empty) {
-  margin-top: 0.75rem;
+  /* Dashboard a pantalla completa con menú lateral */
+  .app-shell.has-nav {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "header header"
+      "nav main";
+  }
+
+  .app-shell.has-nav .app-header {
+    grid-area: header;
+  }
+
+  .app-shell.has-nav .app-bottom-nav {
+    grid-area: nav;
+    position: sticky;
+    top: 69px;
+    height: calc(100vh - 69px);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 1.25rem 0.9rem;
+    border-top: 0;
+    border-right: 1px solid var(--atempo-border-soft);
+    box-shadow: none;
+  }
+
+  .app-shell.has-nav .app-bottom-nav a {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    padding: 0.75rem 1rem;
+    border-top: 0;
+    border-left: 4px solid transparent;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+
+  .app-shell.has-nav .app-bottom-nav a.active {
+    border-top-color: transparent;
+    border-left-color: var(--atempo-primary);
+  }
+
+  .app-shell.has-nav .app-main {
+    grid-area: main;
+    padding: 1.75rem clamp(1.5rem, 3vw, 2.75rem);
+  }
+
+  .atempo-catalogo-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .atempo-catalogo-resumen {
+    position: sticky;
+    top: 5.5rem;
+  }
+
+  .atempo-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.35rem;
+    align-items: start;
+  }
 }
